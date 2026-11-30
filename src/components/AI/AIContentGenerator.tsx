@@ -511,14 +511,16 @@ Return ONLY the explanation text.`;
     } finally {
       setGenerating(false);
     }
-  }, [data, question, aiService, hasGenerated]); // Add hasGenerated to prevent multiple generations
+  }, [data, question, aiService, hasGenerated, onContentGenerated, onError]); // Add hasGenerated to prevent multiple generations
 
   // Auto-generate content when component mounts with data
   React.useEffect(() => {
     if (data.length > 0 && question && !hasGenerated) {
       generateContent();
     }
-  }, []); // Empty dependency array - only run once on mount
+    // Mount-only on purpose: re-running on prop changes would regenerate (and re-bill) AI content
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   if (!aiService.isConfigured()) {
     return (

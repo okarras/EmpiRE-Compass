@@ -9,7 +9,7 @@ export const getTemplate = async (templateId: string) => {
 };
 
 export const createTemplate = async (
-  templateData: any,
+  templateData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string
@@ -26,7 +26,7 @@ export const createTemplate = async (
 
 export const updateTemplate = async (
   templateId: string,
-  templateData: any,
+  templateData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string

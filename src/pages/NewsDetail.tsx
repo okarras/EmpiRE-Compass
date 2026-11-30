@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Box,
@@ -37,19 +37,13 @@ const NewsDetail = () => {
   const [imageFailed, setImageFailed] = useState(false);
 
   useEffect(() => {
-    setImageFailed(false);
-    fetchNewsItem();
-    fetchAllNews();
-  }, [newsId]);
-
-  useEffect(() => {
     if (allNews.length > 0 && newsId) {
       const index = allNews.findIndex((item) => item.id === newsId);
       setCurrentIndex(index);
     }
   }, [allNews, newsId]);
 
-  const fetchNewsItem = async () => {
+  const fetchNewsItem = useCallback(async () => {
     if (!newsId) return;
 
     setLoading(true);
@@ -68,16 +62,22 @@ const NewsDetail = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [newsId]);
 
-  const fetchAllNews = async () => {
+  const fetchAllNews = useCallback(async () => {
     try {
       const items = await CRUDNews.getAllNews(true); // Only published
       setAllNews(items);
     } catch (err) {
       console.error('Error fetching all news:', err);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    setImageFailed(false);
+    fetchNewsItem();
+    fetchAllNews();
+  }, [newsId, fetchNewsItem, fetchAllNews]);
 
   const getPreviousNews = () => {
     if (currentIndex > 0) {

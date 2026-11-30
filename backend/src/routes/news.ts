@@ -8,6 +8,7 @@ import {
 } from '../middleware/auth.js';
 import { validateRequiredFields } from '../middleware/validation.js';
 import { logRequest } from '../services/requestLogger.js';
+import { omitKey } from '../../../shared/omitKey.js';
 
 const router = Router();
 
@@ -313,7 +314,7 @@ router.post(
       const newsRef = db.collection('News').doc(newsId);
 
       // Remove id and undefined values (Firestore rejects undefined)
-      const { id: _id, ...rest } = newsItemData;
+      const rest = omitKey(newsItemData, 'id');
       const docData = stripUndefined(rest as Record<string, unknown>);
       await newsRef.set(docData);
 
@@ -417,7 +418,7 @@ router.put(
       };
 
       // Drop id/undefined; `null` clears the field instead of leaving the old value in place.
-      const { id: _id, ...rest } = updateData;
+      const rest = omitKey(updateData, 'id');
       const docData = buildUpdatePayload(rest as Record<string, unknown>);
       await newsRef.set(docData, { merge: true });
 

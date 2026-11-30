@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import { AutoFixHigh, Info, Edit, Save, Cancel } from '@mui/icons-material';
 
-import { useHistoryManager } from './HistoryManager';
+import { useHistoryManager } from '../../hooks/useHistoryManager';
 import { useAIService } from '../../services/backendAIService';
 import { useDynamicQuestion } from '../../context/DynamicQuestionContext';
 import { PREFIXES } from '../../api/SPARQL_QUERIES';
@@ -48,7 +48,8 @@ import {
 } from '../../utils/sparqlTemplateSync';
 import { useSparqlEditorState } from '../../hooks/useSparqlEditorState';
 import { usePredicateAlignment } from '../../hooks/usePredicateAlignment';
-import SparqlHistoryDialog, { getSparqlHistory } from './SparqlHistoryDialog';
+import SparqlHistoryDialog from './SparqlHistoryDialog';
+import { getSparqlHistory } from './sparqlHistoryUtils';
 import SparqlEditorPanel from './SparqlEditorPanel';
 
 interface SPARQLQuerySectionProps {

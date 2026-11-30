@@ -77,10 +77,20 @@ const stripFunctions = (obj: any): any => {
   return result;
 };
 
+// Firebase question documents as kept in the store (functions already stripped)
+interface StoredFirebaseQuestion {
+  id?: unknown;
+  uid?: string;
+  uid_2?: string;
+  [key: string]: unknown;
+}
+
 // Helper function to merge Firebase data with local queries
 // Returns questions with functions for use in components
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mergeQuestionsData = (firebaseQuestions: any[], templateId: string) => {
+const mergeQuestionsData = (
+  firebaseQuestions: StoredFirebaseQuestion[],
+  templateId: string
+) => {
   const { queries } = getTemplateResources(templateId);
 
   return [...queries]
@@ -97,10 +107,10 @@ const mergeQuestionsData = (firebaseQuestions: any[], templateId: string) => {
       const {
         dataProcessingFunction: firebaseFn,
         dataProcessingFunction2: firebaseFn2,
-        dataProcessingFunctionName: _fnName,
-        dataProcessingFunctionName2: _fnName2,
         ...firebaseDataWithoutFunctions
       } = firebaseData;
+      delete firebaseDataWithoutFunctions.dataProcessingFunctionName;
+      delete firebaseDataWithoutFunctions.dataProcessingFunctionName2;
 
       return {
         ...query,
@@ -166,7 +176,7 @@ const questionSlice = createSlice({
       if (!targetQuery) {
         // Fallback to Firebase questions for dynamically added/curated questions
         const fbq = Object.values(
-          state.firebaseQuestions as Record<string, any>
+          state.firebaseQuestions as Record<string, StoredFirebaseQuestion>
         ).find(
           (q) =>
             q.id === questionId ||
@@ -174,20 +184,22 @@ const questionSlice = createSlice({
             q.uid === questionId
         );
         if (fbq) {
-          state.currentQuestion = fbq as Query;
+          // Curated/dynamic Firebase docs only partially match the local Query shape
+          state.currentQuestion = fbq as unknown as Query;
         }
         return;
       }
 
       const firebaseData = findFirebaseQuestion(
-        Object.values(state.firebaseQuestions as Record<string, any>),
+        Object.values(
+          state.firebaseQuestions as Record<string, StoredFirebaseQuestion>
+        ),
         targetQuery
       );
       if (firebaseData) {
         // Merge but preserve functions from local query config
         // Remove function fields from firebaseData since we always use local functions
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const firebaseDataCopy = { ...(firebaseData as any) };
+        const firebaseDataCopy: Record<string, unknown> = { ...firebaseData };
         delete firebaseDataCopy.dataProcessingFunction;
         delete firebaseDataCopy.dataProcessingFunction2;
         delete firebaseDataCopy.dataProcessingFunctionName;

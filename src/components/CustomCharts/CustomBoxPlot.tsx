@@ -10,6 +10,7 @@ import {
   VictoryTooltip,
 } from 'victory';
 import { createLabelFormatter } from '../../utils/chartUtils';
+import type { ChartSetting } from '../../constants/queries_chart_info';
 
 type BoxItem = { label: string; values: number[] };
 
@@ -271,7 +272,10 @@ export default function CustomBoxPlot({
   const xAxisLabel = config.xAxis?.[0]?.label;
   const yAxisLabel = config.yAxis?.[0]?.label;
 
-  const labelFormatter = createLabelFormatter(config as any, series.length);
+  const labelFormatter = createLabelFormatter(
+    config as ChartSetting,
+    series.length
+  );
 
   return (
     <Box
@@ -317,7 +321,7 @@ export default function CustomBoxPlot({
               ticks: { size: 0 },
             }}
             tickValues={series.map((s) => s.label)}
-            tickFormat={(tick: any, index: number) => {
+            tickFormat={(tick: unknown, index: number) => {
               // Use custom labels if available for the index, otherwise fallback to formatter
               if (
                 series.length === CUSTOM_X_LABELS.length &&

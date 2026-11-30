@@ -5,6 +5,7 @@
 
 import { db } from '../config/firebase.js';
 import type { Firestore } from 'firebase-admin/firestore';
+import { omitKey } from '../../../shared/omitKey.js';
 
 const TEMPLATES_NESTED_SUBCOLLECTIONS = ['Questions', 'Statistics'];
 const BATCH_SIZE = 400;
@@ -63,8 +64,7 @@ function prepareDocumentForWrite(
   docData: Record<string, unknown>,
   excludeFields: string[] = []
 ): Record<string, unknown> {
-  const { id: _id, ...rest } = docData;
-  const result = { ...rest };
+  const result = omitKey(docData, 'id');
   for (const field of excludeFields) {
     delete result[field];
   }

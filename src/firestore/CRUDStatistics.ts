@@ -20,7 +20,9 @@ const getStatistics = async (templateId = 'R186491') => {
       console.log('Using explicit backup for statistics');
       const statisticsList = await BackupService.getStatistics(templateId);
       const statisticsData = Array.isArray(statisticsList)
-        ? statisticsList.find((stat: any) => stat.id === statisticId)
+        ? statisticsList.find(
+            (stat: { id?: string }) => stat.id === statisticId
+          )
         : null;
       return statisticsData || null;
     }
@@ -28,7 +30,7 @@ const getStatistics = async (templateId = 'R186491') => {
     const statisticsList = await getStatisticsApi(templateId);
 
     const statisticsData = Array.isArray(statisticsList)
-      ? statisticsList.find((stat: any) => stat.id === statisticId)
+      ? statisticsList.find((stat: { id?: string }) => stat.id === statisticId)
       : null;
 
     return statisticsData || null;
@@ -40,7 +42,9 @@ const getStatistics = async (templateId = 'R186491') => {
       const statisticId = config.statisticsKey;
 
       const statisticsData = Array.isArray(statisticsList)
-        ? statisticsList.find((stat: any) => stat.id === statisticId)
+        ? statisticsList.find(
+            (stat: { id?: string }) => stat.id === statisticId
+          )
         : null;
 
       return statisticsData || null;
@@ -61,7 +65,7 @@ const getStatistics = async (templateId = 'R186491') => {
  * @param keycloakToken - Keycloak token (optional)
  */
 const setStatistics = async (
-  statisticsData: Record<string, any>,
+  statisticsData: Record<string, unknown>,
   templateId = 'R186491',
   statisticId = 'empire-statistics',
   userId?: string,
@@ -91,11 +95,12 @@ const setStatistics = async (
         userEmail,
         keycloakToken
       );
-    } catch (updateError: any) {
+    } catch (updateError) {
       // If update fails with 404, create new statistic
       if (
-        updateError?.message?.includes('404') ||
-        updateError?.message?.includes('not found')
+        updateError instanceof Error &&
+        (updateError.message.includes('404') ||
+          updateError.message.includes('not found'))
       ) {
         await createStatisticApi(
           templateId,

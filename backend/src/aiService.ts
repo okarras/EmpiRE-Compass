@@ -1,4 +1,4 @@
-import { generateText } from 'ai';
+import { generateText, type LanguageModel } from 'ai';
 import { createOpenAI } from '@ai-sdk/openai';
 import { createGroq } from '@ai-sdk/groq';
 import { createMistral } from '@ai-sdk/mistral';
@@ -100,7 +100,7 @@ export class AIService {
     return this.sanitizeModelName(this.config.openrouterModel);
   }
 
-  private getApiKey(provider: AIProvider, _userProvidedKey?: string): string {
+  private getApiKey(provider: AIProvider): string {
     if (provider === 'openrouter') {
       return this.config.openaiApiKey;
     }
@@ -129,8 +129,8 @@ export class AIService {
     };
   }
 
-  private createProvider(provider: AIProvider, userProvidedKey?: string) {
-    const apiKey = this.getApiKey(provider, userProvidedKey);
+  private createProvider(provider: AIProvider) {
+    const apiKey = this.getApiKey(provider);
 
     if (!apiKey) {
       throw new Error(`${provider.toUpperCase()} API key is not configured`);
@@ -156,12 +156,8 @@ export class AIService {
     return modelName.trim().replace(/^["']|["']$/g, '');
   }
 
-  private getModel(
-    provider: AIProvider,
-    modelName?: string,
-    userProvidedKey?: string
-  ) {
-    const aiProvider = this.createProvider(provider, userProvidedKey);
+  private getModel(provider: AIProvider, modelName?: string) {
+    const aiProvider = this.createProvider(provider);
     let defaultModel: string;
     if (provider === 'openai') {
       defaultModel = this.config.openaiModel;
@@ -184,12 +180,11 @@ export class AIService {
 
   public getEnhancedModel(
     provider?: AIProvider,
-    modelName?: string,
-    userProvidedKey?: string
-  ) {
+    modelName?: string
+  ): LanguageModel {
     const targetProvider = provider || this.config.provider;
     // Return base model directly; compatible with SDK v5 providers
-    return this.getModel(targetProvider, modelName, userProvidedKey) as any;
+    return this.getModel(targetProvider, modelName);
   }
 
   public async generateText(
@@ -202,8 +197,7 @@ export class AIService {
         options?.openRouterApiKey
       );
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      let model: any;
+      let model: LanguageModel;
 
       if (targetProvider === 'openrouter') {
         const orKey = this.resolveOpenRouterApiKey(options?.openRouterApiKey);
@@ -225,11 +219,11 @@ export class AIService {
           );
         }
 
-        model = this.getEnhancedModel(targetProvider, request.model, undefined);
+        model = this.getEnhancedModel(targetProvider, request.model);
       }
 
       const generateOptions: {
-        model: any;
+        model: LanguageModel;
         prompt: string;
         temperature?: number;
         maxOutputTokens?: number;
@@ -267,22 +261,26 @@ export class AIService {
         readGeneratedText(result);
 
       // Extract usage information - check multiple possible locations
-      // Type the usage as any to access properties that may vary by provider
-      let usage:
-        | {
-            promptTokens?: number;
-            completionTokens?: number;
-            inputTokens?: number;
-            outputTokens?: number;
-            totalTokens?: number;
-          }
-        | undefined = result.usage as any;
+      // Usage may live in different places depending on the provider.
+      type UsageShape = {
+        promptTokens?: number;
+        completionTokens?: number;
+        inputTokens?: number;
+        outputTokens?: number;
+        totalTokens?: number;
+      };
+      const providerResult = result as {
+        usage?: UsageShape;
+        response?: { usage?: UsageShape };
+        usageMetadata?: UsageShape;
+      };
+      let usage: UsageShape | undefined = providerResult.usage;
 
-      if (!usage && (result as any).response) {
-        usage = (result as any).response.usage;
+      if (!usage && providerResult.response) {
+        usage = providerResult.response.usage;
       }
-      if (!usage && (result as any).usageMetadata) {
-        usage = (result as any).usageMetadata;
+      if (!usage && providerResult.usageMetadata) {
+        usage = providerResult.usageMetadata;
       }
 
       // Log usage for debugging (only in development)

@@ -9,6 +9,7 @@ import type { ChartSettingsOverride } from '../firestore/CRUDStaticQuestionOverr
 import BackupService from '../services/BackupService';
 import { saveChartSettings as saveChartSettingsApi } from '../services/backendApi';
 import { getKeycloakToken } from '../auth/keycloakStore';
+import { applyInterpretationUpdates } from '../constants/interpretation_updates';
 
 function isPlainObject(x: unknown): x is Record<string, unknown> {
   return x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -45,9 +46,14 @@ function deepMergeDefined<T extends Record<string, unknown>>(
 
 interface UseQuestionOverridesProps {
   query: Query;
+  /** Template of the question; selects which text corrections apply. */
+  templateId?: string;
 }
 
-export const useQuestionOverrides = ({ query }: UseQuestionOverridesProps) => {
+export const useQuestionOverrides = ({
+  query,
+  templateId,
+}: UseQuestionOverridesProps) => {
   const { user, isAuthenticated } = useAuthData();
   const isAdmin = user?.is_admin === true;
 
@@ -58,7 +64,7 @@ export const useQuestionOverrides = ({ query }: UseQuestionOverridesProps) => {
   const [isEditMode, setIsEditMode] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
 
-  const applyOverrides = useCallback(
+  const mergeOverrides = useCallback(
     (overrides: QuestionOverrideDocument | null): Query => {
       if (!overrides?.latestVersion) return { ...query };
       const latest = overrides.latestVersion;
@@ -90,6 +96,18 @@ export const useQuestionOverrides = ({ query }: UseQuestionOverridesProps) => {
     [query]
   );
 
+  const applyOverrides = useCallback(
+    (overrides: QuestionOverrideDocument | null): Query => {
+      const merged = mergeOverrides(overrides);
+      // Saved overrides can carry text from before the snapshot corrections, so
+      // apply the corrections again after merging them.
+      return templateId
+        ? applyInterpretationUpdates([merged], templateId)[0]
+        : merged;
+    },
+    [mergeOverrides, templateId]
+  );
+
   const fetchOverrides = useCallback(async () => {
     if (!query.uid) return;
 
@@ -108,12 +126,13 @@ export const useQuestionOverrides = ({ query }: UseQuestionOverridesProps) => {
       );
       setOverrideData(overrides);
       setMergedQuery(applyOverrides(overrides));
-    } catch (err: any) {
+    } catch (err) {
       // Only log non-permission errors (permission errors are expected when using backup)
-      if (
-        err?.code !== 'permission-denied' &&
-        !err?.message?.includes('permission')
-      ) {
+      const { code, message } = (err ?? {}) as {
+        code?: string;
+        message?: string;
+      };
+      if (code !== 'permission-denied' && !message?.includes('permission')) {
         console.error('Failed to load question overrides:', err);
       }
       setMergedQuery(query);

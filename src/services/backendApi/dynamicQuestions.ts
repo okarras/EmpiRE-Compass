@@ -21,7 +21,7 @@ export const getDynamicQuestion = async (questionId: string) => {
 };
 
 export const createDynamicQuestion = async (
-  questionData: any,
+  questionData: unknown,
   userId?: string,
   userEmail?: string,
   keycloakToken?: string
@@ -38,7 +38,7 @@ export const createDynamicQuestion = async (
 
 export const updateDynamicQuestion = async (
   questionId: string,
-  questionData: any,
+  questionData: unknown,
   userId?: string,
   userEmail?: string,
   keycloakToken?: string

@@ -102,7 +102,7 @@ const CommunityQuestionAccordion = ({
           return;
         }
 
-        const docId = (linked as any).uid || String(linked.id);
+        const docId = linked.uid || String(linked.id);
         await TemplateManagement.deleteQuestion(
           templateId,
           docId,

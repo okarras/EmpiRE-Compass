@@ -7,6 +7,7 @@ import {
 } from '../middleware/auth.js';
 import { validateRequiredFields } from '../middleware/validation.js';
 import { logRequest } from '../services/requestLogger.js';
+import { omitKey } from '../../../shared/omitKey.js';
 
 const router = Router();
 
@@ -218,7 +219,7 @@ router.post(
 
       const paperRef = db.collection('Papers').doc(paperId);
 
-      const { id: _id, ...docData } = paperItemData;
+      const docData = omitKey(paperItemData, 'id');
       await paperRef.set(docData);
 
       papersCache = null; // Invalidate cache
@@ -274,7 +275,7 @@ router.put(
         updatedAt: new Date().toISOString(),
       };
 
-      const { id: _id, ...docData } = updateData;
+      const docData = omitKey(updateData, 'id');
       await paperRef.set(docData, { merge: true });
 
       papersCache = null; // Invalidate cache

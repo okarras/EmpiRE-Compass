@@ -27,7 +27,7 @@ function KeycloakTokenRefresher() {
     return () => {
       clearInterval(refreshInterval);
     };
-  }, [initialized, keycloak, location.pathname]);
+  }, [initialized, keycloak]);
 
   return null;
 }

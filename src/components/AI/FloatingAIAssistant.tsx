@@ -1,4 +1,10 @@
-import React, { useState, useRef, useEffect, Suspense } from 'react';
+import React, {
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+  Suspense,
+} from 'react';
 import {
   Box,
   Fab,
@@ -330,6 +336,24 @@ const ProjectOverview = () => (
   </Paper>
 );
 
+const getViewport = () => ({
+  width: typeof window !== 'undefined' ? window.innerWidth : 0,
+  height: typeof window !== 'undefined' ? window.innerHeight : 0,
+});
+
+const getCollapsedSize = () => {
+  const { width: viewportWidth, height: viewportHeight } = getViewport();
+  const width = Math.max(
+    320,
+    Math.min(600, viewportWidth ? viewportWidth - 32 : 600)
+  );
+  const height = Math.max(
+    480,
+    Math.min(720, viewportHeight ? viewportHeight - 64 : 720)
+  );
+  return { width, height };
+};
+
 const FloatingAIAssistant: React.FC = () => {
   const {
     isOpen,
@@ -358,24 +382,6 @@ const FloatingAIAssistant: React.FC = () => {
       setPaperInfo(null);
     }
   }, [location.pathname, setContext, setPaperInfo]);
-
-  const getViewport = () => ({
-    width: typeof window !== 'undefined' ? window.innerWidth : 0,
-    height: typeof window !== 'undefined' ? window.innerHeight : 0,
-  });
-
-  const getCollapsedSize = () => {
-    const { width: viewportWidth, height: viewportHeight } = getViewport();
-    const width = Math.max(
-      320,
-      Math.min(600, viewportWidth ? viewportWidth - 32 : 600)
-    );
-    const height = Math.max(
-      480,
-      Math.min(720, viewportHeight ? viewportHeight - 64 : 720)
-    );
-    return { width, height };
-  };
 
   // Set initial position when dialog opens or expands
   useEffect(() => {
@@ -417,26 +423,29 @@ const FloatingAIAssistant: React.FC = () => {
     }
   };
 
-  const handleMouseMove = (e: MouseEvent) => {
-    if (!isDragging || isExpanded || isMobile) return;
+  const handleMouseMove = useCallback(
+    (e: MouseEvent) => {
+      if (!isDragging || isExpanded || isMobile) return;
 
-    const { width: viewportWidth, height: viewportHeight } = getViewport();
-    const { width, height } = getCollapsedSize();
+      const { width: viewportWidth, height: viewportHeight } = getViewport();
+      const { width, height } = getCollapsedSize();
 
-    // Calculate new position
-    let newX = e.clientX - dragStartPos.current.x;
-    let newY = e.clientY - dragStartPos.current.y;
+      // Calculate new position
+      let newX = e.clientX - dragStartPos.current.x;
+      let newY = e.clientY - dragStartPos.current.y;
 
-    // Constrain to viewport bounds
-    newX = Math.max(16, Math.min(newX, viewportWidth - width - 16));
-    newY = Math.max(16, Math.min(newY, viewportHeight - height - 16));
+      // Constrain to viewport bounds
+      newX = Math.max(16, Math.min(newX, viewportWidth - width - 16));
+      newY = Math.max(16, Math.min(newY, viewportHeight - height - 16));
 
-    setPosition({ x: newX, y: newY });
-  };
+      setPosition({ x: newX, y: newY });
+    },
+    [isDragging, isExpanded, isMobile]
+  );
 
-  const handleMouseUp = () => {
+  const handleMouseUp = useCallback(() => {
     setIsDragging(false);
-  };
+  }, []);
 
   useEffect(() => {
     if (isDragging) {
@@ -447,7 +456,7 @@ const FloatingAIAssistant: React.FC = () => {
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging, isExpanded]);
+  }, [isDragging, handleMouseMove, handleMouseUp]);
 
   return (
     <>

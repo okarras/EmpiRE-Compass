@@ -29,15 +29,15 @@ interface DynamicQuestion {
     question: string;
     sparqlQuery: string;
     sparqlTranslation?: string;
-    queryResults?: any[];
+    queryResults?: unknown[];
     chartHtml?: string;
     questionInterpretation?: string;
     dataCollectionInterpretation?: string;
     dataAnalysisInterpretation?: string;
     processingFunctionCode?: string;
-    history?: any[];
+    history?: unknown[];
     templateId?: string;
-    templateMapping?: Record<string, any>;
+    templateMapping?: Record<string, unknown>;
     targetClassId?: string;
   };
 }

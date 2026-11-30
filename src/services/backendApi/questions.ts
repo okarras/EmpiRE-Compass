@@ -10,7 +10,7 @@ export const getQuestion = async (templateId: string, questionId: string) => {
 
 export const createQuestion = async (
   templateId: string,
-  questionData: any,
+  questionData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string
@@ -28,7 +28,7 @@ export const createQuestion = async (
 export const updateQuestion = async (
   templateId: string,
   questionId: string,
-  questionData: any,
+  questionData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string

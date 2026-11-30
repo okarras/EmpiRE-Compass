@@ -12,12 +12,18 @@ import { fileURLToPath } from 'node:url';
 // Avoid importing SPARQL_QUERIES.ts (uses Vite import.meta.env).
 import { queries as codeQueries } from '../src/constants/queries_chart_info';
 import type { Query, ChartSetting } from '../src/constants/queries_chart_info';
+import { omitKey } from '../shared/omitKey';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
+// Pass --backup exports/erp-questions-corrected.json (see
+// scripts/write_corrected_questions.ts) to use the corrected question texts.
+const backupArg = process.argv.indexOf('--backup');
 const BACKUP = resolve(
   ROOT,
-  'public/backups/firebase-backup-2026-03-30T08-56-42-479Z.json'
+  backupArg !== -1 && process.argv[backupArg + 1]
+    ? process.argv[backupArg + 1]
+    : 'public/backups/firebase-backup-2026-03-30T08-56-42-479Z.json'
 );
 const OUT_DIR = resolve(ROOT, 'exports/charts');
 const ENDPOINT = 'https://orkg.org/triplestore';
@@ -185,8 +191,7 @@ function stripItems(
   dataset: Record<string, unknown>[]
 ): Record<string, unknown>[] {
   return dataset.map((row) => {
-    const { itemsInGroup: _i, ...rest } = row;
-    return rest;
+    return omitKey(row, 'itemsInGroup');
   });
 }
 

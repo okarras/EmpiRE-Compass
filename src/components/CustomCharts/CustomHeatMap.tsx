@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { Box, Typography } from '@mui/material';
 import { ResponsiveHeatMap, HeatMapDatum } from '@nivo/heatmap';
 import { createLabelFormatter } from '../../utils/chartUtils';
+import type { ChartSetting } from '../../constants/queries_chart_info';
 
-interface HeatDatum {
+export interface HeatDatum {
   xLabel: string;
   yLabel: string;
   value: number;
@@ -169,7 +170,7 @@ export default function CustomHeatMap({
   const height = chartSetting.height ?? 600;
 
   const labelFormatter = createLabelFormatter(
-    chartSetting as any,
+    chartSetting as ChartSetting,
     dataset.length
   );
 

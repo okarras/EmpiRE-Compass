@@ -3,25 +3,33 @@
  * This allows non-React code (like services) to access the Keycloak instance
  */
 
-let keycloakInstance: any = null;
+import type Keycloak from 'keycloak-js';
 
-export const setKeycloakInstance = (instance: any) => {
+declare global {
+  interface Window {
+    keycloak?: Keycloak | null;
+  }
+}
+
+let keycloakInstance: Keycloak | null = null;
+
+export const setKeycloakInstance = (instance: Keycloak | null) => {
   keycloakInstance = instance;
   // Also set on window for backward compatibility
   if (typeof window !== 'undefined') {
-    (window as any).keycloak = instance;
+    window.keycloak = instance;
   }
 };
 
-export const getKeycloakInstance = (): any => {
+export const getKeycloakInstance = (): Keycloak | null => {
   // Try to get from store first
   if (keycloakInstance) {
     return keycloakInstance;
   }
 
   // Fallback to window.keycloak (for backward compatibility)
-  if (typeof window !== 'undefined' && (window as any).keycloak) {
-    return (window as any).keycloak;
+  if (typeof window !== 'undefined' && window.keycloak) {
+    return window.keycloak;
   }
 
   return null;

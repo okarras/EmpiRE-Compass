@@ -30,7 +30,7 @@ export function calculateAutoLabelLength(
 
   if (chartSetting.layout === 'horizontal') {
     const marginLeft =
-      (chartSetting.margin as any)?.left || DEFAULT_MARGIN_LEFT;
+      (chartSetting.margin?.left as number | undefined) || DEFAULT_MARGIN_LEFT;
     maxLength = Math.floor(marginLeft / CHAR_WIDTH);
   } else {
     const chartWidth = chartSetting.width || DEFAULT_WIDTH;
@@ -58,12 +58,14 @@ function absoluteKeyFor(seriesKey: string): string {
   return seriesKey;
 }
 
-export function calculateDynamicNormalizedDataset(
-  dataset: any[],
-  series: any[],
+type DatasetRow = Record<string, unknown>;
+
+export function calculateDynamicNormalizedDataset<T extends DatasetRow>(
+  dataset: T[],
+  series: { dataKey?: unknown }[],
   normalized: boolean,
   normalizationType: 'per-year' | 'across-years' = 'per-year'
-): any[] {
+): (T & DatasetRow)[] {
   if (!normalized || !dataset || dataset.length === 0 || !series)
     return dataset;
 
@@ -88,12 +90,12 @@ export function calculateDynamicNormalizedDataset(
     );
     if (hasNormalizedTwin) {
       return dataset.map((row) => {
-        const newRow = { ...row };
+        const newRow: DatasetRow = { ...row };
         for (const key of keys) {
           const precomputed = row[`normalized_${key}`];
           if (typeof precomputed === 'number') newRow[key] = precomputed;
         }
-        return newRow;
+        return newRow as T & DatasetRow;
       });
     }
 
@@ -106,7 +108,7 @@ export function calculateDynamicNormalizedDataset(
         }
       }
 
-      const newRow = { ...row };
+      const newRow: DatasetRow = { ...row };
       for (let i = 0; i < keys.length; i++) {
         const seriesKey = keys[i];
         const absKey = absoluteKeys[i];
@@ -119,18 +121,18 @@ export function calculateDynamicNormalizedDataset(
         }
       }
 
-      return newRow;
+      return newRow as T & DatasetRow;
     });
   } else if (normalizationType === 'across-years') {
     // Map display keys to raw metric names to access the underlying unnormalized counts
-    const absoluteKeys = series.map((s: any) => {
+    const absoluteKeys = series.map((s): string => {
       const seriesKey = s.dataKey;
       return typeof seriesKey === 'string' &&
         seriesKey.startsWith('normalized_')
         ? seriesKey.replace('normalized_', '')
         : seriesKey === 'normalizedRatio'
           ? 'count'
-          : seriesKey;
+          : (seriesKey as string);
     });
 
     // Aggregate raw counts across all years to establish the baseline for global percentage calculations
@@ -143,7 +145,7 @@ export function calculateDynamicNormalizedDataset(
     }
 
     return dataset.map((row) => {
-      const newRow = { ...row };
+      const newRow: DatasetRow = { ...row };
       for (let i = 0; i < series.length; i++) {
         const seriesKey = series[i].dataKey;
         const absKey = absoluteKeys[i];
@@ -157,7 +159,7 @@ export function calculateDynamicNormalizedDataset(
               : 0;
         }
       }
-      return newRow;
+      return newRow as T & DatasetRow;
     });
   }
 
@@ -167,12 +169,12 @@ export function calculateDynamicNormalizedDataset(
 export function createLabelFormatter(
   chartSetting: ChartSetting,
   dataPointCount: number
-): (value: any) => string {
+): (value: unknown) => string {
   if (
     chartSetting.maxLabelLength === undefined ||
     chartSetting.maxLabelLength === null
   ) {
-    return (value: any) => String(value);
+    return (value: unknown) => String(value);
   }
 
   const maxLabelLength = chartSetting.maxLabelLength;
@@ -182,10 +184,10 @@ export function createLabelFormatter(
       console.warn(
         `Invalid maxLabelLength value: ${maxLabelLength}. Must be >= 4. Using default behavior (no truncation).`
       );
-      return (value: any) => String(value);
+      return (value: unknown) => String(value);
     }
 
-    return (value: any) => truncateLabel(String(value), maxLabelLength);
+    return (value: unknown) => truncateLabel(String(value), maxLabelLength);
   }
 
   if (maxLabelLength === 'auto') {
@@ -193,11 +195,11 @@ export function createLabelFormatter(
       chartSetting,
       dataPointCount
     );
-    return (value: any) => truncateLabel(String(value), calculatedLength);
+    return (value: unknown) => truncateLabel(String(value), calculatedLength);
   }
 
   console.warn(
     `Invalid maxLabelLength type: ${typeof maxLabelLength}. Expected number, 'auto', or undefined.`
   );
-  return (value: any) => String(value);
+  return (value: unknown) => String(value);
 }

@@ -9,6 +9,7 @@ import {
 } from '../services/backendApi';
 import BackupService from '../services/BackupService';
 import { queries } from '../constants/queries_chart_info.js';
+import { applyInterpretationUpdates } from '../constants/interpretation_updates';
 
 /**
  * Add multiple questions via backend API (legacy function - use createQuestion from backendApi directly)
@@ -43,10 +44,19 @@ const addQuestion = async (
 };
 
 /**
- * Get questions from backend API
+ * Get questions from backend API, with the repo-side text corrections from
+ * `interpretation_updates.ts` applied on top of the stored documents.
  * @param templateId - Template ID (defaults to R186491)
  */
 const getQuestions = async (templateId = 'R186491') => {
+  const questions = await getStoredQuestions(templateId);
+  return applyInterpretationUpdates(
+    Array.isArray(questions) ? questions : [],
+    templateId
+  );
+};
+
+const getStoredQuestions = async (templateId: string) => {
   try {
     // If user has explicitly selected a backup/offline mode, use that first
     if (BackupService.isExplicitlyUsingBackup()) {

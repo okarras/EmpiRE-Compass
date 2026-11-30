@@ -13,7 +13,7 @@ interface ImportExportTabProps {
   selectedTemplate: string;
   templates: Record<string, TemplateData>;
   onExport: () => void;
-  onImport: (jsonData: any) => void;
+  onImport: (jsonData: unknown) => void;
   onError: (message: string) => void;
 }
 

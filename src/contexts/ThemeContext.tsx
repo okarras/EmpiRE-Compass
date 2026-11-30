@@ -1,23 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  useEffect,
-  type ReactNode,
-} from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import { PaletteMode } from '@mui/material';
-
-interface ThemeContextType {
-  mode: PaletteMode;
-  toggleColorMode: () => void;
-}
-
-const ThemeContext = createContext<ThemeContextType>({
-  mode: 'light',
-  toggleColorMode: () => {},
-});
-
-export const useTheme = () => useContext(ThemeContext);
+import { ThemeContext } from './themeContextValue';
 
 interface ThemeProviderProps {
   children: ReactNode;
