@@ -61,6 +61,7 @@ const Question: React.FC<QuestionProps> = ({
   reportExport,
 }) => {
   // Use overrides hook
+  const { templateId } = useParams();
   const {
     mergedQuery: query,
     loading: loadingOverrides,
@@ -74,7 +75,7 @@ const Question: React.FC<QuestionProps> = ({
     historyOpen,
     setHistoryOpen,
     handleRestore,
-  } = useQuestionOverrides({ query: initialQuery });
+  } = useQuestionOverrides({ query: initialQuery, templateId });
 
   const exportStarted = useRef(false);
   const chartRoot = useRef<HTMLDivElement>(null);
@@ -92,7 +93,6 @@ const Question: React.FC<QuestionProps> = ({
     exportingCharts === 'pdf' ||
     exportingCharts === 'docx';
   const { setContext } = useAIAssistantContext();
-  const { templateId } = useParams();
   const backupVersion = useBackupChange(); // Listen for backup changes
 
   // State for primary data (uid)

@@ -53,3 +53,30 @@ describe('CRUDQuestions.getQuestions backup fallback', () => {
     expect(result).toEqual([{ id: 3, uid: 'fallback' }]);
   });
 });
+
+describe('CRUDQuestions.getQuestions text corrections', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(BackupService.isExplicitlyUsingBackup).mockReturnValue(false);
+  });
+
+  it('applies interpretation_updates to the loaded questions', async () => {
+    vi.mocked(getQuestionsApi).mockResolvedValue([
+      {
+        id: 1,
+        uid: 'query_1',
+        dataAnalysisInformation: {
+          dataInterpretation: '<td class="tg-c3ow">69.2</td>',
+        },
+      },
+    ]);
+
+    const [q1] = (await CRUDQuestions.getQuestions('R186491')) as {
+      dataAnalysisInformation: { dataInterpretation: string };
+    }[];
+
+    expect(q1.dataAnalysisInformation.dataInterpretation).toBe(
+      '<td class="tg-c3ow">69.6</td>'
+    );
+  });
+});

@@ -52,7 +52,9 @@ const parseChartSuggestions = (content: string): SuggestionsPayload | null => {
       );
 
     try {
-      const parsedData = JSON.parse(extractedJsonStr);
+      const parsedData = JSON.parse(extractedJsonStr) as {
+        Suggestions?: unknown;
+      };
       if (DEBUG_AI)
         console.log(
           '🛠️ DEBUG [Suggestions Phase]: Successfully Parsed JSON Object:',
@@ -61,7 +63,7 @@ const parseChartSuggestions = (content: string): SuggestionsPayload | null => {
 
       if (parsedData.Suggestions && Array.isArray(parsedData.Suggestions)) {
         const valid = parsedData.Suggestions.every(
-          (item: any) =>
+          (item: Partial<ChartSuggestion> | null) =>
             item &&
             typeof item === 'object' &&
             typeof item.chartType === 'string' &&
@@ -176,7 +178,7 @@ interface ChatMessageProps {
   reasoning?: string;
   showReasoning?: boolean;
   chartHtml?: string;
-  chartConfigs?: any[];
+  chartConfigs?: Record<string, unknown>[];
   showChart?: boolean;
   onSuggestionClick?: (chartType: string) => void;
   disabledSuggestions?: boolean;
@@ -218,9 +220,9 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
     destroyCharts();
     container.innerHTML = '';
 
-    const configs =
+    const configs: GeneratedChartConfig[] =
       chartConfigs && chartConfigs.length > 0
-        ? chartConfigs
+        ? (chartConfigs as GeneratedChartConfig[])
         : Array.from(
             chartHtml?.matchAll(/new Chart\(.*?,\s*({[\s\S]*?})\);/g) ?? []
           ).flatMap((match) => {

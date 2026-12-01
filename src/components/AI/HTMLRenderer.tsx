@@ -520,6 +520,16 @@ ${bodyMatch[0]}
                 textDecoration: 'underline',
               },
             },
+            // Citations not backed by the page's sources (see aiCitationCheck)
+            '& .ai-citation-unverified': {
+              color: 'warning.main',
+              fontSize: '0.8em',
+              fontWeight: 600,
+            },
+            '& .ai-citation-note': {
+              color: 'text.secondary',
+              fontSize: '0.85em',
+            },
           }}
           dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
         />

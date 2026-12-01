@@ -215,6 +215,8 @@ export const errorHandler = (
   err: Error,
   req: Request,
   res: Response,
+  // Express only treats a handler as an error handler when it declares 4 params
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   next: NextFunction
 ) => {
   console.error('Error:', err);

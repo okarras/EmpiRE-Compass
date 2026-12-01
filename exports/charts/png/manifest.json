@@ -122,14 +122,14 @@
     "id": "q15-primary",
     "questionId": 15,
     "question": "How many different research methods are used per publication?",
-    "heading": "Relative number of papers using X empirical methods for data collection",
+    "heading": "Relative number of papers using X empirical methods (data collection and data analysis combined)",
     "path": "exports/charts/png/q15-primary.png"
   },
   {
     "id": "q16-primary",
     "questionId": 16,
     "question": "How has the number of research methods used per publication evolved over time?",
-    "heading": "Relative number of papers using X empirical methods for data collection per year grouped by number of empirical methods",
+    "heading": "Relative number of papers using X empirical methods (data collection and data analysis combined) per year grouped by number of empirical methods",
     "path": "exports/charts/png/q16-primary.png"
   }
 ]

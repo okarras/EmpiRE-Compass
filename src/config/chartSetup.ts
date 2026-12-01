@@ -15,5 +15,5 @@ Chart.register(
 
 // Required for dynamically compiled LLM scripts
 if (typeof window !== 'undefined') {
-  (window as any).Chart = Chart;
+  (window as Window & { Chart?: typeof Chart }).Chart = Chart;
 }

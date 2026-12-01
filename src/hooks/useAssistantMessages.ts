@@ -5,6 +5,7 @@ import {
   getChatHistory,
   setChatHistory,
 } from '../utils/aiAssistantCache';
+import { stripEchoedQuestion } from '../utils/aiResponseCleanup';
 
 interface UseAssistantMessagesProps {
   query: Query;
@@ -17,7 +18,15 @@ export const useAssistantMessages = ({ query }: UseAssistantMessagesProps) => {
     const chatHistory = getChatHistory();
     const queryHistory = chatHistory[query.id];
     if (queryHistory) {
-      setMessages(queryHistory.messages);
+      // Answers saved before the prompt fix may start with an echoed
+      // "User Question:" label; drop it when loading the history.
+      setMessages(
+        queryHistory.messages.map((m) =>
+          !m.isUser && typeof m.content === 'string'
+            ? { ...m, content: stripEchoedQuestion(m.content) }
+            : m
+        )
+      );
     } else {
       setMessages([]);
     }

@@ -2,7 +2,7 @@ import { PieChart } from '@mui/x-charts/PieChart';
 import { Box, Typography } from '@mui/material';
 import { ChartSetting } from '../../constants/queries_chart_info';
 
-interface PieDataItem {
+export interface PieDataItem {
   id: string;
   label: string;
   value: number;

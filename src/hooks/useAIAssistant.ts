@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { DEBUG_AI } from '../config/debugConfig';
 import {
   CHART_GENERATION_SUGGESTION_PROMPT,
@@ -9,9 +9,43 @@ import { useAIAssistantContext } from '../context/AIAssistantContext';
 import { useAIService } from '../services/backendAIService';
 import { orkgAskService } from '../services/orkgAskService';
 import { useAppSelector } from '../store/hooks';
-import { cleanAiHtmlResponse } from '../utils/aiResponseCleanup';
+import { checkCitations, listCitableUrls } from '../utils/aiCitationCheck';
+import {
+  cleanAiHtmlResponse,
+  splitAiChartCode,
+} from '../utils/aiResponseCleanup';
 import { useAssistantMessages } from './useAssistantMessages';
 import { useInitialAnalysis } from './useInitialAnalysis';
+
+/** Loose shape of a Chart.js dataset returned by LLM-generated chart code. */
+interface GeneratedDataset {
+  label?: string;
+  data: unknown[];
+  backgroundColor?: string;
+  borderColor?: string;
+}
+
+/** A heatmap point as the LLM wrote it, before aggregation. */
+interface RawMatrixPoint {
+  x?: unknown;
+  y?: unknown;
+  v?: unknown;
+}
+
+interface MatrixCell {
+  x: string;
+  y: string;
+  v: number;
+}
+
+/** The parts of a chartjs-chart-matrix scriptable context used below. */
+interface MatrixScriptContext {
+  dataset: { data: Partial<MatrixCell>[] };
+  dataIndex: number;
+  chart?: {
+    chartArea?: { left: number; right: number; top: number; bottom: number };
+  };
+}
 
 interface UseAIAssistantProps {
   query: Query;
@@ -74,7 +108,8 @@ const useAIAssistant = ({ query, questionData }: UseAIAssistantProps) => {
   const { messages, setMessages, clearChatHistory, exportChatHistory } =
     useAssistantMessages({ query });
 
-  const generateSystemContext = () => {
+  /** The page content the model may use, which is also what citations are checked against. */
+  const buildSourceText = () => {
     const safeString = (value: string | string[] | undefined): string => {
       if (!value) return '';
       if (Array.isArray(value)) return value.join(' ');
@@ -95,23 +130,55 @@ const useAIAssistant = ({ query, questionData }: UseAIAssistantProps) => {
         })
       : processedData;
 
-    return `You are analyzing a research question in Requirements Engineering. Please provide your response in HTML format.
-      Question: ${query.dataAnalysisInformation.question}
-      Question Explanation: ${query.dataAnalysisInformation.questionExplanation}
-      Required Data: ${safeString(query.dataAnalysisInformation.requiredDataForAnalysis)}
-      Data Analysis Method: ${safeString(query.dataAnalysisInformation.dataAnalysis)}
-      Data Interpretation: ${safeString(query.dataAnalysisInformation.dataInterpretation)}
-
-       Data: ${JSON.stringify(sanitizedData, null, 2)}
-      Your role is to:
-      1. Understand and analyze the research question and its context
-      2. Interpret the available data and charts
-      3. Provide insights based on the data analysis
-      4. Answer specific questions about this research topic
-      5. Please maintain an academic and analytical tone in your responses.
-      6. Format your response using HTML tags (<h1>, <h2>, <h3>, <p>, <ul>, <li>, <code>, <pre>, <blockquote>, etc.).
-      `;
+    const info = query.dataAnalysisInformation;
+    return `Research question: ${info.question}
+Question explanation: ${info.questionExplanation ?? ''}
+Required data: ${safeString(info.requiredDataForAnalysis)}
+Data analysis method: ${safeString(info.dataAnalysis)}
+Data interpretation: ${safeString(info.dataInterpretation)}
+Data: ${JSON.stringify(sanitizedData, null, 2)}`;
   };
+
+  /**
+   * System prompt for every assistant call. The research context and all
+   * instructions live here; the user turn is only the user's own question, so
+   * there is no prompt label in front of it for the model to echo.
+   */
+  const generateSystemContext = () => {
+    const sources = buildSourceText();
+    const citableUrls = listCitableUrls(sources);
+    const citableList = citableUrls.length
+      ? citableUrls.map((url) => `- ${url}`).join('\n')
+      : '- none (do not include citations or a references section)';
+
+    return `You are analyzing a research question in Requirements Engineering. Respond in HTML.
+
+The context below describes the research question shown on this page. The user's message is the question to answer. Do not repeat, quote, or label the user's question in your answer; start directly with the answer.
+
+<context>
+${sources}
+</context>
+
+Citable sources (the only sources you may cite):
+${citableList}
+
+Citation rules:
+1. Cite only the sources listed above, as <a href="EXACT URL FROM THE LIST">Author (Year)</a>.
+2. Never invent authors, titles, years, DOIs, or URLs. If no listed source supports a statement, make it without a citation.
+3. Citations are checked automatically against the list; anything else is marked as unverified.
+
+Your role is to:
+1. Understand and analyze the research question and its context
+2. Interpret the available data and charts
+3. Provide insights based on the data analysis
+4. Answer specific questions about this research topic
+5. Maintain an academic and analytical tone
+6. Format your response using HTML tags (<h1>, <h2>, <h3>, <p>, <ul>, <li>, <code>, <pre>, <blockquote>, etc.)`;
+  };
+
+  /** Mark citations in an answer that are not backed by the page's sources. */
+  const checkAnswerCitations = (html: string) =>
+    checkCitations(html, buildSourceText()).html;
 
   const {
     initialAnalysis,
@@ -128,6 +195,7 @@ const useAIAssistant = ({ query, questionData }: UseAIAssistantProps) => {
     questionData,
     generateWithProvider,
     generateSystemContext,
+    checkAnswerCitations,
     setLoading,
     setError,
   });
@@ -202,10 +270,9 @@ const useAIAssistant = ({ query, questionData }: UseAIAssistantProps) => {
     if (isAlternativeViews) {
       try {
         const response = await generateWithProvider(
+          structuredPrompt,
           `${generateSystemContext()}
-          User Question: ${structuredPrompt}
 ${CHART_GENERATION_SUGGESTION_PROMPT}`,
-          undefined,
           'json'
         );
 
@@ -235,10 +302,10 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
 
     try {
       const response = await generateWithProvider(
+        structuredPrompt,
         `${generateSystemContext()}
-        User Question: ${structuredPrompt}
 
-        Please provide a detailed and comprehensive answer to this structured question about the research data.
+        Please provide a detailed and comprehensive answer to the user's structured question about the research data.
         
         ${
           !isAlternativeViews
@@ -283,7 +350,7 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
         2. Do not make assumptions or include information not present in the data
         3. Focus on the most relevant findings from the data
         4. Use clear and direct language
-        5. Format citations as [Author (Year). Title.](https://doi.org/...) or <a href="URL">citation</a>
+        5. Follow the citation rules above: cite only the listed sources, never invent a citation
         6. Do not include any markdown code blocks or backticks in your response
         7. Provide specific insights and detailed explanations
         ${wantsChart ? '8. Choose the most appropriate chart type based on the data and what you want to show' : ''}
@@ -298,19 +365,15 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
       );
 
       const { text, reasoning } = response;
-      const cleanedText = cleanAiHtmlResponse(text);
+      const { prose: textWithoutChart, codeBlocks } = splitAiChartCode(text);
 
       const chartConfigs: Record<string, unknown>[] = [];
-      let textWithoutChart = cleanedText;
 
       if (wantsChart) {
-        const codeMatches = Array.from(
-          cleanedText.matchAll(/```(?:javascript|js)\n([\s\S]*?)```/gi)
-        );
-        if (codeMatches.length > 0) {
-          codeMatches.forEach((match) => {
+        if (codeBlocks.length > 0) {
+          codeBlocks.forEach((code) => {
             try {
-              const generateChartConfig = new Function('inputData', match[1]);
+              const generateChartConfig = new Function('inputData', code);
               const chartConfig = generateChartConfig(questionData);
               if (chartConfig) {
                 if (!chartConfig.options) {
@@ -325,11 +388,11 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
 
                   if (originalDatasets.length > 1) {
                     const pivotedLabels: string[] = [];
-                    const pivotedData: any[] = [];
+                    const pivotedData: number[][] = [];
                     const backgroundColors: string[] = [];
                     const borderColors: string[] = [];
 
-                    originalDatasets.forEach((ds: any) => {
+                    originalDatasets.forEach((ds: GeneratedDataset) => {
                       const rawArr = Array.isArray(ds.data[0])
                         ? ds.data[0]
                         : ds.data;
@@ -362,7 +425,7 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
                     ];
                   } else if (originalDatasets.length === 1) {
                     const ds = originalDatasets[0];
-                    ds.data = ds.data.map((innerArr: any) => {
+                    ds.data = ds.data.map((innerArr: unknown) => {
                       const arr = Array.isArray(innerArr)
                         ? innerArr
                         : [innerArr];
@@ -374,7 +437,7 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
                       chartConfig.data.labels.length === 0
                     ) {
                       chartConfig.data.labels = ds.data.map(
-                        (_: any, i: number) => `Category ${i + 1}`
+                        (_: unknown, i: number) => `Category ${i + 1}`
                       );
                     }
                   }
@@ -393,7 +456,7 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
                     chartConfig
                   );
                   chartConfig.data?.datasets?.forEach(
-                    (dataset: any, index: number) => {
+                    (dataset: GeneratedDataset, index: number) => {
                       console.log(
                         `Dataset ${index} (${dataset.label}) raw data:`,
                         dataset.data
@@ -411,9 +474,6 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
               );
             }
           });
-          textWithoutChart = cleanedText
-            .replace(/```(?:javascript|js)\n[\s\S]*?```/gi, '')
-            .trim();
         }
       }
 
@@ -421,7 +481,7 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
       setMessages((prev) => [
         ...prev,
         {
-          content: textWithoutChart,
+          content: checkAnswerCitations(textWithoutChart),
           isUser: false,
           reasoning,
           chartConfigs,
@@ -435,10 +495,17 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
     }
   };
 
+  // processStructuredPrompt is recreated on every render; call the latest one
+  // when a pending prompt arrives instead of re-running the effect each render.
+  const processStructuredPromptRef = useRef(processStructuredPrompt);
+  useEffect(() => {
+    processStructuredPromptRef.current = processStructuredPrompt;
+  });
+
   useEffect(() => {
     if (pendingPrompt && !loading) {
       clearPendingPrompt();
-      processStructuredPrompt(pendingPrompt);
+      processStructuredPromptRef.current(pendingPrompt);
     }
   }, [pendingPrompt, loading, clearPendingPrompt]);
 
@@ -457,10 +524,9 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
     if (isChartSuggestions) {
       try {
         const response = await generateWithProvider(
+          prompt,
           `${generateSystemContext()}
-          User Question: ${prompt}
 ${CHART_GENERATION_SUGGESTION_PROMPT}`,
-          undefined,
           'json'
         );
 
@@ -532,8 +598,8 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
 
     try {
       const response = await generateWithProvider(
+        prompt,
         `${generateSystemContext()}
-        User Question: ${prompt}
 
         Please provide a ${wantsDetailed ? 'detailed' : 'concise'} answer to the user's question.
         ${
@@ -627,20 +693,15 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
       );
 
       const { text, reasoning } = response;
-
-      const cleanedText = cleanAiHtmlResponse(text);
+      const { prose: textWithoutChart, codeBlocks } = splitAiChartCode(text);
 
       const chartConfigs: Record<string, unknown>[] = [];
-      let textWithoutChart = cleanedText;
 
       if (wantsChart) {
-        const codeMatches = Array.from(
-          cleanedText.matchAll(/```(?:javascript|js)\n([\s\S]*?)```/gi)
-        );
-        if (codeMatches.length > 0) {
-          codeMatches.forEach((match) => {
+        if (codeBlocks.length > 0) {
+          codeBlocks.forEach((code) => {
             try {
-              const generateChartConfig = new Function('inputData', match[1]);
+              const generateChartConfig = new Function('inputData', code);
               const chartConfig = generateChartConfig(questionData);
               if (chartConfig) {
                 if (!chartConfig.options) {
@@ -660,11 +721,6 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
               );
             }
           });
-          if (!textWithoutChart.startsWith('I apologize')) {
-            textWithoutChart = cleanedText
-              .replace(/```(?:javascript|js)\n[\s\S]*?```/gi, '')
-              .trim();
-          }
         }
       }
 
@@ -672,7 +728,7 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
       setMessages((prev) => [
         ...prev,
         {
-          content: textWithoutChart,
+          content: checkAnswerCitations(textWithoutChart),
           isUser: false,
           reasoning,
           chartConfigs,
@@ -710,8 +766,8 @@ ${CHART_GENERATION_SUGGESTION_PROMPT}`,
 
     try {
       const response = await generateWithProvider(
+        hiddenPrompt,
         `${generateSystemContext()}
-        User Question: ${hiddenPrompt}
         
         IMPORTANT: The 'inputData' array contains objects with this exact structure:
         ${dataSample}
@@ -721,24 +777,25 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
       );
 
       const { text, reasoning } = response;
-      const cleanedText = cleanAiHtmlResponse(text);
+      const { prose, codeBlocks } = splitAiChartCode(text);
 
       const chartConfigs: Record<string, unknown>[] = [];
-      let textWithoutChart = cleanedText;
+      let textWithoutChart: string;
+      let rawCode: string;
 
-      let rawCode = cleanedText;
-      const codeMatch = cleanedText.match(/```[a-zA-Z]*\n?([\s\S]*?)```/i);
-
-      if (codeMatch) {
-        rawCode = codeMatch[1];
-        textWithoutChart = cleanedText
-          .replace(/```[a-zA-Z]*\n?[\s\S]*?```/i, '')
-          .trim();
+      // Code fences are looked up in the raw text; cleanAiHtmlResponse strips them.
+      const otherFence = text.match(/```[a-zA-Z]*\n?([\s\S]*?)```/);
+      if (codeBlocks.length > 0) {
+        rawCode = codeBlocks[0];
+        textWithoutChart = prose;
+      } else if (otherFence) {
+        rawCode = otherFence[1];
+        textWithoutChart = cleanAiHtmlResponse(text.replace(otherFence[0], ''));
       } else {
-        rawCode = rawCode.replace(/^(?:javascript|js)\s*\n/i, '');
-        if (rawCode.includes('return')) {
-          textWithoutChart = '';
-        }
+        // No fence at all: the whole answer is the code.
+        const cleanedText = cleanAiHtmlResponse(text);
+        rawCode = cleanedText.replace(/^(?:javascript|js)\s*\n/i, '');
+        textWithoutChart = rawCode.includes('return') ? '' : cleanedText;
       }
 
       rawCode = rawCode.trim();
@@ -760,11 +817,11 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
               // Pivot multi-dataset responses from LLMs into a single dataset required by Chart.js boxplots
               if (originalDatasets.length > 1) {
                 const pivotedLabels: string[] = [];
-                const pivotedData: any[] = [];
+                const pivotedData: number[][] = [];
                 const backgroundColors: string[] = [];
                 const borderColors: string[] = [];
 
-                originalDatasets.forEach((ds: any) => {
+                originalDatasets.forEach((ds: GeneratedDataset) => {
                   const rawArr = Array.isArray(ds.data[0])
                     ? ds.data[0]
                     : ds.data;
@@ -805,7 +862,7 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
                 ];
               } else if (originalDatasets.length === 1) {
                 const ds = originalDatasets[0];
-                ds.data = ds.data.map((innerArr: any) => {
+                ds.data = ds.data.map((innerArr: unknown) => {
                   const arr = Array.isArray(innerArr) ? innerArr : [innerArr];
                   return arr.map(Number).filter((n: number) => !isNaN(n));
                 });
@@ -815,7 +872,7 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
                   chartConfig.data.labels.length === 0
                 ) {
                   chartConfig.data.labels = ds.data.map(
-                    (_: any, i: number) => `Category ${i + 1}`
+                    (_: unknown, i: number) => `Category ${i + 1}`
                   );
                 }
               }
@@ -824,18 +881,18 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
             if (chartConfig.type === 'heatmap') chartConfig.type = 'matrix';
 
             if (chartConfig.type === 'matrix') {
-              let rawData: any[] = [];
+              let rawData: RawMatrixPoint[] = [];
 
-              chartConfig.data.datasets.forEach((ds: any) => {
+              chartConfig.data.datasets.forEach((ds: GeneratedDataset) => {
                 if (Array.isArray(ds.data)) {
-                  rawData = rawData.concat(ds.data);
+                  rawData = rawData.concat(ds.data as RawMatrixPoint[]);
                 }
               });
 
               // Aggregate overlapping values for the same (x, y) coordinate
-              const aggregatedMap = new Map<string, any>();
+              const aggregatedMap = new Map<string, MatrixCell>();
 
-              rawData.forEach((item: any, index: number) => {
+              rawData.forEach((item: RawMatrixPoint, index: number) => {
                 const x = String(item.x || `Col ${index % 10}`);
                 const y = String(
                   item.y || chartConfig.data.datasets[0]?.label || 'Category'
@@ -843,8 +900,9 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
                 const v = Number(item.v || 1);
 
                 const key = `${x}___${y}`;
-                if (aggregatedMap.has(key)) {
-                  aggregatedMap.get(key).v += v;
+                const existing = aggregatedMap.get(key);
+                if (existing) {
+                  existing.v += v;
                 } else {
                   aggregatedMap.set(key, { x, y, v });
                 }
@@ -854,12 +912,12 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
 
               const uniqueX = Array.from(
                 new Set(aggregatedData.map((d) => d.x))
-              ).sort((a: any, b: any) =>
+              ).sort((a, b) =>
                 isNaN(Number(a)) ? a.localeCompare(b) : Number(a) - Number(b)
               );
               const uniqueY = Array.from(
                 new Set(aggregatedData.map((d) => d.y))
-              ).sort((a: any, b: any) =>
+              ).sort((a, b) =>
                 isNaN(Number(a)) ? a.localeCompare(b) : Number(a) - Number(b)
               );
 
@@ -887,10 +945,10 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
                 grid: { display: false },
               };
 
-              const maxV = Math.max(...aggregatedData.map((d: any) => d.v), 1);
+              const maxV = Math.max(...aggregatedData.map((d) => d.v), 1);
 
               // Map intensity based on value relative to max to ensure low values remain visible
-              ds.backgroundColor = (context: any) => {
+              ds.backgroundColor = (context: MatrixScriptContext) => {
                 const rawValue =
                   context.dataset.data[context.dataIndex]?.v || 0;
                 const alpha = maxV > 0 ? 0.15 + 0.85 * (rawValue / maxV) : 0.5;
@@ -902,7 +960,7 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
               ds.borderWidth = 0;
               ds.borderRadius = 2;
 
-              ds.width = (context: any) => {
+              ds.width = (context: MatrixScriptContext) => {
                 const chartArea = context.chart?.chartArea;
                 if (!chartArea || chartArea.right === undefined) return 30;
                 return (
@@ -911,7 +969,7 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
                   2
                 );
               };
-              ds.height = (context: any) => {
+              ds.height = (context: MatrixScriptContext) => {
                 const chartArea = context.chart?.chartArea;
                 if (!chartArea || chartArea.bottom === undefined) return 30;
                 return (
@@ -939,7 +997,7 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
                 chartConfig
               );
               chartConfig.data?.datasets?.forEach(
-                (dataset: any, index: number) => {
+                (dataset: GeneratedDataset, index: number) => {
                   console.log(
                     `Dataset ${index} (${dataset.label}) raw data:`,
                     dataset.data
@@ -965,7 +1023,7 @@ ${SILENT_CHART_GENERATION_PROMPT(chartType)}`
       setMessages((prev) => [
         ...prev,
         {
-          content: textWithoutChart,
+          content: checkAnswerCitations(textWithoutChart),
           isUser: false,
           reasoning,
           chartConfigs,

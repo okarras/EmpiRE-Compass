@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { toast } from 'react-hot-toast';
 import type { RootState } from '../store';
 import { getTemplateConfig } from '../constants/template_config';
+import type { Query } from '../constants/queries_chart_info';
 import theme from '../utils/theme';
 import Question from '../components/Question';
 import { findFirebaseQuestion, mergeQueryWithFirebase } from '../helpers/query';
@@ -38,7 +39,7 @@ const QuestionPage = () => {
         ...fbq,
         id: fbq.id || Number(id) || undefined,
         uid: fbq.uid || String(fbq.id) || id,
-      } as any;
+      } as unknown as Query;
     }
   }
 

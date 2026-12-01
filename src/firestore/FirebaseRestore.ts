@@ -1,4 +1,5 @@
 import { getKeycloakToken } from '../auth/keycloakStore';
+import type { BackupData } from './FirebaseBackup';
 
 export interface RestoreProgress {
   currentCollection: string;
@@ -23,16 +24,14 @@ export interface BackupFileStructure {
     documentsCount?: number;
     projectId?: string;
   };
-  data?: Record<string, any[]>;
+  data?: BackupData;
 }
 
 const getBackendUrl = () =>
   import.meta.env.VITE_BACKEND_URL || 'https://empire-compass-backend.tib.eu';
 
-export const parseBackupFile = (content: string): Record<string, any[]> => {
-  const parsed = JSON.parse(content) as
-    | BackupFileStructure
-    | Record<string, any[]>;
+export const parseBackupFile = (content: string): BackupData => {
+  const parsed = JSON.parse(content) as BackupFileStructure | BackupData;
 
   if (
     parsed &&
@@ -47,14 +46,14 @@ export const parseBackupFile = (content: string): Record<string, any[]> => {
   }
 
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-    return parsed as Record<string, any[]>;
+    return parsed as BackupData;
   }
 
   throw new Error('Invalid backup file format');
 };
 
 export const restoreFromBackup = async (
-  backupData: Record<string, any[]>,
+  backupData: BackupData,
   onProgress?: (progress: RestoreProgress) => void
 ): Promise<RestoreResult> => {
   try {
@@ -129,8 +128,13 @@ export const restoreFromFile = async (
   }
 };
 
+interface TemplateBackupDoc {
+  Questions?: unknown[];
+  Statistics?: unknown[];
+}
+
 export const getBackupPreview = (
-  backupData: Record<string, any[]>
+  backupData: BackupData
 ): { collection: string; documentCount: number }[] => {
   return Object.entries(backupData)
     .filter(([, docs]) => Array.isArray(docs))
@@ -138,15 +142,15 @@ export const getBackupPreview = (
       collection: name,
       documentCount:
         name === 'Templates'
-          ? (docs as any[]).reduce(
+          ? (docs as TemplateBackupDoc[]).reduce(
               (sum, t) =>
                 sum +
                 1 +
-                ((t.Questions as any[])?.length || 0) +
-                ((t.Statistics as any[])?.length || 0),
+                (t.Questions?.length || 0) +
+                (t.Statistics?.length || 0),
               0
             )
-          : (docs as any[]).length,
+          : docs.length,
     }));
 };
 

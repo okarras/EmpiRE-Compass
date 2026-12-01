@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import {
   validateKeycloakToken,
   requireAdmin,
@@ -189,7 +189,9 @@ router.post(
 
         const sendEvent = (data: object) => {
           res.write(`data: ${JSON.stringify(data)}\n\n`);
-          if (typeof (res as any).flush === 'function') (res as any).flush();
+          // `flush` is added to the response by the compression middleware
+          const flushable = res as Response & { flush?: () => void };
+          if (typeof flushable.flush === 'function') flushable.flush();
         };
 
         const result = await updateStatistics(templateKey, {

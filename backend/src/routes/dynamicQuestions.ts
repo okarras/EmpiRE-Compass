@@ -6,6 +6,7 @@ import {
 } from '../middleware/auth.js';
 import { validateRequiredFields } from '../middleware/validation.js';
 import { logRequest } from '../services/requestLogger.js';
+import { omitKey } from '../../../shared/omitKey.js';
 
 const router = Router();
 
@@ -21,15 +22,15 @@ export interface DynamicQuestion {
     question: string;
     sparqlQuery?: string;
     sparqlTranslation?: string;
-    queryResults?: any[];
+    queryResults?: unknown[];
     chartHtml?: string;
     questionInterpretation?: string;
     dataCollectionInterpretation?: string;
     dataAnalysisInterpretation?: string;
     processingFunctionCode?: string;
-    history?: any[];
+    history?: unknown[];
     templateId?: string;
-    templateMapping?: Record<string, any>;
+    templateMapping?: Record<string, unknown>;
     targetClassId?: string;
   };
 }
@@ -147,7 +148,7 @@ router.post(
       const questionRef = db.collection('DynamicQuestions').doc(questionId);
 
       // Prepare data (exclude id from document data, use it as document ID)
-      const { id: _id, ...questionDocData } = normalizedQuestionData;
+      const questionDocData = omitKey(normalizedQuestionData, 'id');
 
       await questionRef.set(
         {

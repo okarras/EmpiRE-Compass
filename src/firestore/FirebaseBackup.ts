@@ -1,8 +1,10 @@
 import { getKeycloakToken } from '../auth/keycloakStore';
 
+export type BackupData = Record<string, unknown[]>;
+
 export interface BackupResult {
   success: boolean;
-  data?: Record<string, any[]>;
+  data?: BackupData;
   error?: string;
   timestamp?: string;
   collectionsCount?: number;
@@ -113,7 +115,7 @@ export const backupSingleCollection = async (
 };
 
 export const downloadBackupAsJSON = (
-  backupData: Record<string, any[]>,
+  backupData: BackupData,
   filename?: string
 ): void => {
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
@@ -138,11 +140,11 @@ export const downloadBackupWithMetadata = (result: BackupResult): void => {
     console.error('Cannot download backup: invalid data');
     return;
   }
-  downloadBackupAsJSON(result.data as Record<string, any[]>);
+  downloadBackupAsJSON(result.data);
 };
 
 export const getBackupStatistics = (
-  backupData: Record<string, any[]>
+  backupData: BackupData
 ): Record<string, number> => {
   const stats: Record<string, number> = {};
   Object.entries(backupData).forEach(([collectionName, documents]) => {

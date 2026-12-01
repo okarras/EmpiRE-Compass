@@ -5,7 +5,7 @@ export const getHomeContent = async () => {
 };
 
 export const updateHomeContent = async (
-  content: any,
+  content: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string

@@ -5,7 +5,7 @@ export const getTeamMembers = async () => {
 };
 
 export const createTeamMember = async (
-  memberData: any,
+  memberData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string
@@ -22,7 +22,7 @@ export const createTeamMember = async (
 
 export const updateTeamMember = async (
   memberId: string,
-  memberData: any,
+  memberData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string

@@ -6,7 +6,7 @@ export const getStatistics = async (templateId: string) => {
 
 export const createStatistic = async (
   templateId: string,
-  statisticData: any,
+  statisticData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string
@@ -24,7 +24,7 @@ export const createStatistic = async (
 export const updateStatistic = async (
   templateId: string,
   statisticId: string,
-  statisticData: any,
+  statisticData: unknown,
   userId: string,
   userEmail: string,
   keycloakToken?: string

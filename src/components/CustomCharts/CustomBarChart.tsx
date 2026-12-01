@@ -7,6 +7,7 @@ import {
   calculateDynamicNormalizedDataset,
 } from '../../utils/chartUtils';
 import BarChartPapersDialog from './BarChartPapersDialog';
+import { omitKey } from '@shared/omitKey';
 
 interface ChartDatasetRow {
   itemsInGroup?: Record<string, unknown>[];
@@ -34,7 +35,7 @@ const CustomBarChart = (props: CustomBarChartInterface) => {
     isSubChart = false,
     normalizationType = 'per-year',
   } = props;
-  const { hideDetailedChartLegend, ...restChartSetting } = chartSetting;
+  const restChartSetting = omitKey(chartSetting, 'hideDetailedChartLegend');
   const hasMultipleSubCharts = chartSetting.series.length > 1;
 
   const [papersDialog, setPapersDialog] = useState<{
@@ -108,7 +109,7 @@ const CustomBarChart = (props: CustomBarChartInterface) => {
         barTitle,
       });
     },
-    [dataset, chartSetting.xAxis, mappedSeries]
+    [computedDataset, chartSetting.xAxis, mappedSeries]
   );
 
   const closePapersDialog = useCallback(() => {

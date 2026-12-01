@@ -9,11 +9,25 @@ export function markdownLinksToHtml(text: string): string {
 }
 
 /**
+ * Remove an echoed "User Question: ..." label at the very start of an answer
+ * (optionally wrapped in a block/emphasis tag), up to the end of that line or
+ * element. Older prompts put this label in front of the user's question.
+ */
+export function stripEchoedQuestion(text: string): string {
+  return text.replace(
+    /^\s*(?:<(?:p|div|h[1-6]|strong|b|em)\b[^>]*>\s*)*User\s+(?:Question|Prompt)\s*:[^\n]*?(?:<\/(?:p|div|h[1-6])>|\n|$)\s*/i,
+    ''
+  );
+}
+
+/**
  * Strip prompt-leak patterns that ORKG Ask sometimes echoes in responses.
  * Removes meta-instructions and formatting guidelines that leak from the model's context.
  */
 export function stripPromptLeaks(text: string): string {
   let cleaned = text;
+
+  cleaned = stripEchoedQuestion(cleaned);
 
   // Remove common leaked instruction patterns (case-insensitive)
   const leakPatterns = [
@@ -55,4 +69,22 @@ export function cleanAiHtmlResponse(text: string): string {
         .trim()
     )
   );
+}
+
+const CHART_CODE_FENCE = /```(?:javascript|js)[^\S\n]*\n([\s\S]*?)```/gi;
+
+/**
+ * Split a raw model response into chart code and displayable prose.
+ * Must run on the raw text: `cleanAiHtmlResponse` removes every ``` fence, so
+ * code blocks can no longer be found in its output.
+ */
+export function splitAiChartCode(text: string): {
+  prose: string;
+  codeBlocks: string[];
+} {
+  const codeBlocks = Array.from(text.matchAll(CHART_CODE_FENCE), (m) =>
+    m[1].trim()
+  ).filter(Boolean);
+  const prose = cleanAiHtmlResponse(text.replace(CHART_CODE_FENCE, ''));
+  return { prose, codeBlocks };
 }

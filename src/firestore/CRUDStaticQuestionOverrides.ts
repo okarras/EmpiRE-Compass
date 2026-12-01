@@ -86,10 +86,10 @@ export const getQuestionOverride = async (
   try {
     const result = await getQuestionOverrideApi(queryUid);
     return (result as QuestionOverrideDocument) || null;
-  } catch (error: any) {
+  } catch (error) {
     if (
-      error?.message?.includes('404') ||
-      error?.message?.includes('Not found')
+      error instanceof Error &&
+      (error.message.includes('404') || error.message.includes('Not found'))
     ) {
       return null;
     }

@@ -10,12 +10,14 @@ export interface FirebaseRequest {
   success: boolean;
   error?: string;
   metadata?: Record<string, unknown>;
-  requestBody?: any;
-  responseData?: any;
+  requestBody?: unknown;
+  responseData?: unknown;
 }
 
-const removeUndefined = (obj: Record<string, any>): Record<string, any> => {
-  const cleaned: Record<string, any> = {};
+const removeUndefined = (
+  obj: Record<string, unknown>
+): Record<string, unknown> => {
+  const cleaned: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(obj)) {
     if (value !== undefined) {
       if (
@@ -24,7 +26,7 @@ const removeUndefined = (obj: Record<string, any>): Record<string, any> => {
         !Array.isArray(value) &&
         !(value instanceof Timestamp)
       ) {
-        cleaned[key] = removeUndefined(value);
+        cleaned[key] = removeUndefined(value as Record<string, unknown>);
       } else {
         cleaned[key] = value;
       }
@@ -42,8 +44,8 @@ export const logRequest = async (
   _userEmail?: string,
   error?: string,
   metadata?: FirebaseRequest['metadata'],
-  requestBody?: any,
-  responseData?: any
+  requestBody?: unknown,
+  responseData?: unknown
 ): Promise<void> => {
   try {
     const logEntry = sanitizeLogRecord({
@@ -59,7 +61,9 @@ export const logRequest = async (
     }) as unknown as FirebaseRequest;
 
     // Remove undefined values before saving to Firestore
-    const cleanedEntry = removeUndefined(logEntry as Record<string, any>);
+    const cleanedEntry = removeUndefined(
+      logEntry as unknown as Record<string, unknown>
+    );
 
     // Local setups without a service account have nowhere to write logs
     if (!isFirebaseConfigured()) return;

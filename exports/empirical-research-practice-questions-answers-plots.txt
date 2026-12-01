@@ -45,10 +45,10 @@ Range [%]
 48.6
 33–74
 2000–2009
-69.2
+69.6
 59–86
 2010–2019
-85.2
+85.3
 63–100
 2020–2025
 95.0
@@ -251,13 +251,13 @@ reflects a significant diversification of empirical methods used for empirical r
 
 Based on the figure and the following table, we observe that four empirical methods are used for data analysis. These four methods are
 descriptive statistics
-(671 times),
+(503 times),
 inferential statistics
-(125 times),
+(105 times),
 machine learning
-(153 times), and
+(117 times), and
 other methods
-as a default category (579 times).
+as a default category (380 times).
 Timeframe
 Descriptive statistics
 Inferential statistics
@@ -476,13 +476,13 @@ Sjøberg et al. (2007) (https://doi.org/10.1109/FOSE.2007.30)
 
 Based on the figure, we observe that mainly four empirical methods are used for data analysis. These four methods are
 descriptive statistics
-(671 times),
+(503 times),
 inferential statistics
-(125 times),
+(105 times),
 machine learning
-(153 times), and
+(117 times), and
 other methods
-as a default category (579 times). Most frequently,
+as a default category (380 times). Most frequently,
 descriptive statistics
 are used with a proportion of 87% of all analyzed papers with data analysis.
 Other methods
