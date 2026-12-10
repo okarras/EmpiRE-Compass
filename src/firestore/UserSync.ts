@@ -13,6 +13,8 @@ export interface FirebaseUser {
   observatory_id?: string | null;
   organization_id?: string | null;
   last_login?: string;
+  privacy_acknowledged_at?: string;
+  privacy_policy_version?: string;
 }
 
 /**

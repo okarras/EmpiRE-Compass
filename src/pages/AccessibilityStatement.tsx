@@ -1,25 +1,10 @@
 import { Container, Typography, Link, Box } from '@mui/material';
-import type { ReactNode } from 'react';
+import LegalSection from '../components/Legal/LegalSection';
 
 // Website-specific accessibility statement required by TIB for every website it
 // operates (§ 9b NBGG, assessed against WCAG). Update the date and the list of
 // non-accessible content whenever the site is re-assessed.
 const STATEMENT_DATE = '10 December 2026';
-
-const Section = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) => (
-  <Box component="section" sx={{ mb: 4 }}>
-    <Typography variant="h5" component="h2" sx={{ mb: 1.5, fontWeight: 600 }}>
-      {title}
-    </Typography>
-    {children}
-  </Box>
-);
 
 const AccessibilityStatement = () => (
   <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
@@ -42,15 +27,15 @@ const AccessibilityStatement = () => (
       its sub-pages.
     </Typography>
 
-    <Section title="Compliance status">
+    <LegalSection title="Compliance status">
       <Typography paragraph>
         This website is partially compliant with the Web Content Accessibility
         Guidelines (WCAG) 2.1 Level AA and EN 301 549, due to the non-accessible
         content listed below.
       </Typography>
-    </Section>
+    </LegalSection>
 
-    <Section title="Non-accessible content">
+    <LegalSection title="Non-accessible content">
       <Box component="ul" sx={{ pl: 3, mt: 0 }}>
         <li>
           <Typography>
@@ -81,16 +66,16 @@ const AccessibilityStatement = () => (
       <Typography paragraph>
         We are working to remove these barriers in future releases.
       </Typography>
-    </Section>
+    </LegalSection>
 
-    <Section title="Preparation of this accessibility statement">
+    <LegalSection title="Preparation of this accessibility statement">
       <Typography paragraph>
         This statement was prepared on {STATEMENT_DATE}. The assessment is based
         on a self-assessment by the website team.
       </Typography>
-    </Section>
+    </LegalSection>
 
-    <Section title="Feedback and contact details">
+    <LegalSection title="Feedback and contact details">
       <Typography paragraph>
         If you notice any barriers on this website, please let us know. You can
         contact:
@@ -106,9 +91,9 @@ const AccessibilityStatement = () => (
         <br />
         Email: <Link href="mailto:SBV@tib.eu">SBV@tib.eu</Link>
       </Typography>
-    </Section>
+    </LegalSection>
 
-    <Section title="Arbitration procedure">
+    <LegalSection title="Arbitration procedure">
       <Typography paragraph>
         If you are not satisfied with the response from the contact point above,
         you can turn to the arbitration office (Schlichtungsstelle) at the State
@@ -124,7 +109,7 @@ const AccessibilityStatement = () => (
           schlichtungsstelle@ms.niedersachsen.de
         </Link>
       </Typography>
-    </Section>
+    </LegalSection>
   </Container>
 );
 

@@ -76,3 +76,15 @@ export const deleteUser = async (
     keycloakToken,
   });
 };
+
+export const acknowledgePrivacy = async (
+  version: string,
+  keycloakToken?: string
+) => {
+  return apiRequest('/api/users/me/privacy-acknowledgement', {
+    method: 'POST',
+    body: JSON.stringify({ version }),
+    requiresAuth: true,
+    keycloakToken,
+  });
+};

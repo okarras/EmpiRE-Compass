@@ -5,6 +5,7 @@ import {
   listFirebaseUsers,
   updateUserAdminRole,
   deleteFirebaseUser,
+  recordPrivacyAcknowledgement,
 } from '../services/userService.js';
 import { requireAdmin, validateKeycloakToken } from '../middleware/auth.js';
 import { validateRequiredFields } from '../middleware/validation.js';
@@ -149,6 +150,70 @@ router.post(
         error: 'Failed to sync user',
         message: error instanceof Error ? error.message : 'Unknown error',
       });
+    }
+  }
+);
+
+/**
+ * @swagger
+ * /api/users/me/privacy-acknowledgement:
+ *   post:
+ *     summary: Record the current user's acknowledgement of the data protection information
+ *     tags: [Users]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [version]
+ *             properties:
+ *               version:
+ *                 type: string
+ *                 example: '2026-12-10'
+ *     responses:
+ *       '200':
+ *         description: Acknowledgement recorded
+ *       '400':
+ *         description: Missing or invalid version
+ *       '401':
+ *         description: Unauthorized
+ *       '404':
+ *         description: User not synced yet
+ */
+router.post(
+  '/me/privacy-acknowledgement',
+  validateKeycloakToken,
+  async (req: AuthenticatedRequest, res) => {
+    const { version } = req.body ?? {};
+    if (
+      typeof version !== 'string' ||
+      !/^[\w.-]{1,32}$/.test(version) ||
+      !req.userId
+    ) {
+      return res.status(400).json({ error: 'Invalid version' });
+    }
+
+    try {
+      const user = await recordPrivacyAcknowledgement(req.userId, version);
+      await logRequest('update', 'Users', req.userId, true, req.userId);
+      res.json(user);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Unknown error';
+      await logRequest(
+        'update',
+        'Users',
+        req.userId,
+        false,
+        req.userId,
+        undefined,
+        message
+      );
+      res
+        .status(message === 'User not found' ? 404 : 500)
+        .json({ error: 'Failed to record acknowledgement', message });
     }
   }
 );

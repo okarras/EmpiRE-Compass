@@ -20,6 +20,10 @@ const NewsDetail = lazy(() => import('./pages/NewsDetail'));
 const AccessibilityStatement = lazy(
   () => import('./pages/AccessibilityStatement')
 );
+const DataProtection = lazy(() => import('./pages/DataProtection'));
+const DataProtectionInfoSheet = lazy(
+  () => import('./pages/DataProtectionInfoSheet')
+);
 const AdminBackup = lazy(() => import('./pages/AdminBackup'));
 const AdminBackupMetadata = lazy(() => import('./pages/AdminBackupMetadata'));
 const AdminDataManagement = lazy(() => import('./pages/AdminDataManagement'));
@@ -93,6 +97,16 @@ const Router = () => {
             <Route
               path="accessibility-statement"
               element={<AccessibilityStatement />}
+              errorElement={<ErrorFallback />}
+            />
+            <Route
+              path="data-protection"
+              element={<DataProtection />}
+              errorElement={<ErrorFallback />}
+            />
+            <Route
+              path="data-protection/info-sheet"
+              element={<DataProtectionInfoSheet />}
               errorElement={<ErrorFallback />}
             />
             <Route
