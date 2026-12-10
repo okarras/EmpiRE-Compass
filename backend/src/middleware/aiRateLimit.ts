@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 import { Response, NextFunction } from 'express';
 import { db, Timestamp } from '../config/firebase.js';
 import { AuthenticatedRequest } from './auth.js';
@@ -9,15 +10,61 @@ interface UserRateLimit {
   resetAt: Timestamp;
 }
 
+/**
+ * Key for pseudonymising client IPs. Any stable server-side secret works; the
+ * Firebase service account key is used as a fallback so deployments keep
+ * counting consistently without extra configuration.
+ */
+const ipHashSecret = (): string =>
+  process.env.AI_RATE_LIMIT_IP_SECRET ||
+  process.env.FIREBASE_SERVICE_ACCOUNT_KEY ||
+  'empire-compass-local-dev';
+
+/** Keyed hash of an IP address, so raw IPs are never written to Firestore. */
+export const hashClientIp = (ip: string): string =>
+  createHmac('sha256', ipHashSecret()).update(ip).digest('hex').slice(0, 32);
+
+const PURGE_INTERVAL_MS = 60 * 60 * 1000;
+const PURGE_BATCH_SIZE = 400;
+let lastPurgeAt = 0;
+
+/**
+ * Delete rate-limit counters whose window has expired (data minimisation: the
+ * counter is only needed while the 24-hour window is running). Runs at most
+ * once per hour per server instance. Documents also carry `expiresAt`, so a
+ * Firestore TTL policy on that field can delete them independently.
+ */
+export const purgeExpiredRateLimits = async (
+  now: Timestamp = Timestamp.now()
+): Promise<number> => {
+  if (now.toMillis() - lastPurgeAt < PURGE_INTERVAL_MS) return 0;
+  lastPurgeAt = now.toMillis();
+
+  const expired = await db
+    .collection('AIRateLimits')
+    .where('resetAt', '<', now)
+    .limit(PURGE_BATCH_SIZE)
+    .get();
+  if (expired.empty) return 0;
+
+  const batch = db.batch();
+  expired.docs.forEach((doc) => batch.delete(doc.ref));
+  await batch.commit();
+  return expired.size;
+};
+
 /** Shared LLM quota: 25 requests per 24 hours for non-admin callers. */
 export const AI_RATE_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 export const AI_RATE_LIMIT_MAX_REQUESTS = 25;
 
-/** Authenticated callers are keyed by user id; everyone else by client IP. */
+/**
+ * Authenticated callers are keyed by user id; everyone else by a keyed hash of
+ * their client IP (never the raw IP).
+ */
 export const getAiRateLimitSubject = (req: AuthenticatedRequest): string => {
   if (req.userId) return req.userId;
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
-  return `anon_${ip}`;
+  return `anon_${hashClientIp(ip)}`;
 };
 
 /**
@@ -73,6 +120,12 @@ export const createUserRateLimiter = () => {
       const now = Timestamp.now();
       const resetAt = Timestamp.fromMillis(now.toMillis() + WINDOW_MS);
 
+      try {
+        await purgeExpiredRateLimits(now);
+      } catch (error) {
+        console.error('Failed to purge expired AI rate limits:', error);
+      }
+
       // Get or create rate limit document
       const rateLimitRef = db.collection('AIRateLimits').doc(userId);
       const rateLimitDoc = await rateLimitRef.get();
@@ -86,6 +139,7 @@ export const createUserRateLimiter = () => {
             userId,
             count: 1,
             resetAt,
+            expiresAt: resetAt,
             lastRequestAt: now,
           } as UserRateLimit & { lastRequestAt: Timestamp });
 
@@ -134,6 +188,7 @@ export const createUserRateLimiter = () => {
           userId,
           count: 1,
           resetAt,
+          expiresAt: resetAt,
           lastRequestAt: now,
         } as UserRateLimit & { lastRequestAt: Timestamp });
 
