@@ -17,6 +17,9 @@ const TemplateGraphPage = lazy(() => import('./pages/TemplateGraphPage'));
 const Team = lazy(() => import('./pages/Team'));
 const News = lazy(() => import('./pages/News'));
 const NewsDetail = lazy(() => import('./pages/NewsDetail'));
+const AccessibilityStatement = lazy(
+  () => import('./pages/AccessibilityStatement')
+);
 const AdminBackup = lazy(() => import('./pages/AdminBackup'));
 const AdminBackupMetadata = lazy(() => import('./pages/AdminBackupMetadata'));
 const AdminDataManagement = lazy(() => import('./pages/AdminDataManagement'));
@@ -85,6 +88,11 @@ const Router = () => {
             <Route
               path="news/:newsId"
               element={<NewsDetail />}
+              errorElement={<ErrorFallback />}
+            />
+            <Route
+              path="accessibility-statement"
+              element={<AccessibilityStatement />}
               errorElement={<ErrorFallback />}
             />
             <Route
