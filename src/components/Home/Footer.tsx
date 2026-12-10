@@ -2,11 +2,12 @@ import { Box, Typography, Divider, Link } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 
 // Legal links required on every TIB-operated website (TIB Justiziariat,
-// "Rechtliche Anforderungen an Webseiten der TIB"). The accessibility statement
-// must be specific to this website, so it is served by the app itself.
+// "Rechtliche Anforderungen an Webseiten der TIB"). The data protection
+// declaration and accessibility statement must be specific to this website, so
+// they are served by the app itself.
 const LEGAL_LINKS: { label: string; href?: string; internalPath?: string }[] = [
   { label: 'Terms of Use', href: 'https://www.tib.eu/en/terms-of-use' },
-  { label: 'Data Protection', href: 'https://www.tib.eu/en/data-protection' },
+  { label: 'Data Protection', internalPath: 'data-protection' },
   { label: 'Accessibility Statement', internalPath: 'accessibility-statement' },
   { label: 'Imprint', href: 'https://www.tib.eu/en/imprint' },
 ];

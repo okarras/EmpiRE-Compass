@@ -11,6 +11,10 @@ export interface FirebaseUser {
   observatory_id?: string | null;
   organization_id?: string | null;
   last_login?: string;
+  /** ISO timestamp at which the user acknowledged the data protection information. */
+  privacy_acknowledged_at?: string;
+  /** Version of the data protection information the user acknowledged. */
+  privacy_policy_version?: string;
 }
 
 export interface SyncUserRequest {
@@ -156,4 +160,30 @@ export const checkUserIsAdmin = async (userId: string): Promise<boolean> => {
     console.error('Error checking admin status:', error);
     return false;
   }
+};
+
+/**
+ * Record that a user acknowledged the data protection information on
+ * registration. TIB requires this to be documented per user with a timestamp.
+ */
+export const recordPrivacyAcknowledgement = async (
+  userId: string,
+  version: string
+): Promise<FirebaseUser> => {
+  const userRef = db.collection('Users').doc(userId);
+  const userDoc = await userRef.get();
+
+  if (!userDoc.exists) {
+    throw new Error('User not found');
+  }
+
+  await userRef.set(
+    {
+      privacy_acknowledged_at: new Date().toISOString(),
+      privacy_policy_version: version,
+    },
+    { merge: true }
+  );
+  const updated = await userRef.get();
+  return { id: updated.id, ...updated.data() } as FirebaseUser;
 };

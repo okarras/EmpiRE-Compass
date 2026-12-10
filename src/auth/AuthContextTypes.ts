@@ -9,6 +9,8 @@ interface UserData {
   is_curation_allowed?: boolean;
   observatory_id?: string | null;
   organization_id?: string | null;
+  privacy_acknowledged_at?: string;
+  privacy_policy_version?: string;
 }
 
 interface AuthContextType {
