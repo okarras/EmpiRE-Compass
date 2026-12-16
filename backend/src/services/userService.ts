@@ -15,6 +15,10 @@ export interface FirebaseUser {
   privacy_acknowledged_at?: string;
   /** Version of the data protection information the user acknowledged. */
   privacy_policy_version?: string;
+  /** ISO timestamp at which the user accepted the terms of use. */
+  terms_accepted_at?: string;
+  /** Version of the terms of use the user accepted. */
+  terms_version?: string;
 }
 
 export interface SyncUserRequest {
@@ -165,10 +169,12 @@ export const checkUserIsAdmin = async (userId: string): Promise<boolean> => {
 /**
  * Record that a user acknowledged the data protection information on
  * registration. TIB requires this to be documented per user with a timestamp.
+ * If termsVersion is given, acceptance of the terms of use is recorded too.
  */
 export const recordPrivacyAcknowledgement = async (
   userId: string,
-  version: string
+  version: string,
+  termsVersion?: string
 ): Promise<FirebaseUser> => {
   const userRef = db.collection('Users').doc(userId);
   const userDoc = await userRef.get();
@@ -177,10 +183,15 @@ export const recordPrivacyAcknowledgement = async (
     throw new Error('User not found');
   }
 
+  const now = new Date().toISOString();
   await userRef.set(
     {
-      privacy_acknowledged_at: new Date().toISOString(),
+      privacy_acknowledged_at: now,
       privacy_policy_version: version,
+      ...(termsVersion && {
+        terms_accepted_at: now,
+        terms_version: termsVersion,
+      }),
     },
     { merge: true }
   );

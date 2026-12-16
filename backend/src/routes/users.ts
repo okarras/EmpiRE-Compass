@@ -158,7 +158,7 @@ router.post(
  * @swagger
  * /api/users/me/privacy-acknowledgement:
  *   post:
- *     summary: Record the current user's acknowledgement of the data protection information
+ *     summary: Record the current user's acknowledgement of the data protection information and, optionally, acceptance of the terms of use
  *     tags: [Users]
  *     security:
  *       - bearerAuth: []
@@ -172,7 +172,11 @@ router.post(
  *             properties:
  *               version:
  *                 type: string
- *                 example: '2026-12-10'
+ *                 example: '2026-12-16'
+ *               termsVersion:
+ *                 type: string
+ *                 description: Version of the terms of use the user accepted
+ *                 example: '2026-12-16'
  *     responses:
  *       '200':
  *         description: Acknowledgement recorded
@@ -187,17 +191,23 @@ router.post(
   '/me/privacy-acknowledgement',
   validateKeycloakToken,
   async (req: AuthenticatedRequest, res) => {
-    const { version } = req.body ?? {};
+    const { version, termsVersion } = req.body ?? {};
+    const isValidVersion = (v: unknown): v is string =>
+      typeof v === 'string' && /^[\w.-]{1,32}$/.test(v);
     if (
-      typeof version !== 'string' ||
-      !/^[\w.-]{1,32}$/.test(version) ||
+      !isValidVersion(version) ||
+      (termsVersion !== undefined && !isValidVersion(termsVersion)) ||
       !req.userId
     ) {
       return res.status(400).json({ error: 'Invalid version' });
     }
 
     try {
-      const user = await recordPrivacyAcknowledgement(req.userId, version);
+      const user = await recordPrivacyAcknowledgement(
+        req.userId,
+        version,
+        termsVersion
+      );
       await logRequest('update', 'Users', req.userId, true, req.userId);
       res.json(user);
     } catch (error) {

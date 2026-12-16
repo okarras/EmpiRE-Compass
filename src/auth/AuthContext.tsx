@@ -62,6 +62,8 @@ const AuthContextProvider: React.FC<AuthProviderProps> = ({ children }) => {
             is_admin: firebaseUser.is_admin,
             privacy_acknowledged_at: firebaseUser.privacy_acknowledged_at,
             privacy_policy_version: firebaseUser.privacy_policy_version,
+            terms_accepted_at: firebaseUser.terms_accepted_at,
+            terms_version: firebaseUser.terms_version,
           } as UserData);
         } catch (firebaseError) {
           console.error('Failed to sync user to Firebase:', firebaseError);

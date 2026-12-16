@@ -11,6 +11,8 @@ interface UserData {
   organization_id?: string | null;
   privacy_acknowledged_at?: string;
   privacy_policy_version?: string;
+  terms_accepted_at?: string;
+  terms_version?: string;
 }
 
 interface AuthContextType {
