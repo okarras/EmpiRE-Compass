@@ -277,31 +277,12 @@ const CommunityQuestionAccordion = ({
             }}
           >
             Shared by{' '}
-            {question.creatorName ? (
-              <Box
-                component="a"
-                href={`mailto:${question.creatorName}`}
-                onClick={(e) => e.stopPropagation()}
-                sx={{
-                  fontWeight: 600,
-                  color: 'text.primary',
-                  textDecoration: 'none',
-                  '&:hover': {
-                    textDecoration: 'underline',
-                    color: 'primary.main',
-                  },
-                }}
-              >
-                {question.creatorName}
-              </Box>
-            ) : (
-              <Box
-                component="span"
-                sx={{ fontWeight: 600, color: 'text.primary' }}
-              >
-                {question.creatorName || 'Community User'}
-              </Box>
-            )}{' '}
+            <Box
+              component="span"
+              sx={{ fontWeight: 600, color: 'text.primary' }}
+            >
+              {question.creatorName || 'Community User'}
+            </Box>{' '}
             on {new Date(question.timestamp).toLocaleDateString()}
           </Box>
         </Typography>

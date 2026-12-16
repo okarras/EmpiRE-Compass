@@ -35,6 +35,26 @@ export interface DynamicQuestion {
   };
 }
 
+/**
+ * Community questions are shown publicly with their creator's name. Never
+ * publish an e-mail address there: older questions stored the e-mail as a
+ * fallback, so email-like names are dropped on write and on every read.
+ */
+const publicCreatorName = (name: unknown): string | undefined =>
+  typeof name === 'string' && name.trim() && !name.includes('@')
+    ? name
+    : undefined;
+
+const toPublicQuestion = (
+  id: string,
+  data: FirebaseFirestore.DocumentData | undefined
+): DynamicQuestion =>
+  ({
+    id,
+    ...data,
+    creatorName: publicCreatorName(data?.creatorName),
+  }) as DynamicQuestion;
+
 router.get('/', async (req, res) => {
   try {
     const limitCount = parseInt(req.query.limit as string) || 50;
@@ -47,10 +67,7 @@ router.get('/', async (req, res) => {
     const questions: DynamicQuestion[] = [];
 
     snapshot.forEach((doc) => {
-      questions.push({
-        id: doc.id,
-        ...doc.data(),
-      } as DynamicQuestion);
+      questions.push(toPublicQuestion(doc.id, doc.data()));
     });
 
     res.json(questions);
@@ -73,10 +90,7 @@ router.get('/community', async (req, res) => {
     const questions: DynamicQuestion[] = [];
 
     snapshot.forEach((doc) => {
-      questions.push({
-        id: doc.id,
-        ...doc.data(),
-      } as DynamicQuestion);
+      questions.push(toPublicQuestion(doc.id, doc.data()));
     });
 
     res.json(questions);
@@ -96,10 +110,7 @@ router.get('/:questionId', async (req, res) => {
       return res.status(404).json({ error: 'Question not found' });
     }
 
-    res.json({
-      id: questionDoc.id,
-      ...questionDoc.data(),
-    });
+    res.json(toPublicQuestion(questionDoc.id, questionDoc.data()));
   } catch (error) {
     console.error('Error fetching dynamic question:', error);
     res.status(500).json({ error: 'Failed to fetch dynamic question' });
@@ -135,7 +146,7 @@ router.post(
           ? {
               isCommunity: true,
               createdBy: questionData.createdBy || req.userId,
-              creatorName: questionData.creatorName || req.userEmail,
+              creatorName: publicCreatorName(questionData.creatorName),
               status: questionData.status || 'pending',
             }
           : {}),
@@ -224,6 +235,9 @@ router.put(
       // Remove id from update data
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
       const { id: _id, ...updateData } = questionData;
+      if ('creatorName' in updateData) {
+        updateData.creatorName = publicCreatorName(updateData.creatorName);
+      }
 
       await questionRef.set(updateData, { merge: true });
 
