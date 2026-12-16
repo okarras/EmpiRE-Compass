@@ -15,6 +15,8 @@ export interface FirebaseUser {
   last_login?: string;
   privacy_acknowledged_at?: string;
   privacy_policy_version?: string;
+  terms_accepted_at?: string;
+  terms_version?: string;
 }
 
 /**

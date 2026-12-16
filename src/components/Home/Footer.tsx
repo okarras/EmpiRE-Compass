@@ -2,14 +2,13 @@ import { Box, Typography, Divider, Link } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 
 // Legal links required on every TIB-operated website (TIB Justiziariat,
-// "Rechtliche Anforderungen an Webseiten der TIB"). The data protection
-// declaration and accessibility statement must be specific to this website, so
-// they are served by the app itself.
-const LEGAL_LINKS: { label: string; href?: string; internalPath?: string }[] = [
-  { label: 'Terms of Use', href: 'https://www.tib.eu/en/terms-of-use' },
+// "Rechtliche Anforderungen an Webseiten der TIB"). All of them are served by
+// the app itself so it is clear that they apply to this website.
+const LEGAL_LINKS: { label: string; internalPath: string }[] = [
+  { label: 'Terms of Use', internalPath: 'terms-of-use' },
   { label: 'Data Protection', internalPath: 'data-protection' },
   { label: 'Accessibility Statement', internalPath: 'accessibility-statement' },
-  { label: 'Imprint', href: 'https://www.tib.eu/en/imprint' },
+  { label: 'Imprint', internalPath: 'imprint' },
 ];
 
 const linkSx = {
@@ -46,28 +45,16 @@ const Footer = () => {
           fontSize: { xs: '0.875rem', sm: '0.9375rem' },
         }}
       >
-        {LEGAL_LINKS.map(({ label, href, internalPath }) =>
-          internalPath ? (
-            <Link
-              key={label}
-              component={RouterLink}
-              to={`/${templateId}/${internalPath}`}
-              sx={linkSx}
-            >
-              {label}
-            </Link>
-          ) : (
-            <Link
-              key={label}
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              sx={linkSx}
-            >
-              {label}
-            </Link>
-          )
-        )}
+        {LEGAL_LINKS.map(({ label, internalPath }) => (
+          <Link
+            key={label}
+            component={RouterLink}
+            to={`/${templateId}/${internalPath}`}
+            sx={linkSx}
+          >
+            {label}
+          </Link>
+        ))}
       </Box>
       <Typography
         variant="body2"

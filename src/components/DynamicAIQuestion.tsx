@@ -849,8 +849,8 @@ const DynamicAIQuestion = () => {
         ...(isCommunity && user && !isEditingCommunityQuestion
           ? {
               createdBy: user.id,
-              creatorName:
-                user.display_name || user.email || 'Anonymous Community Member',
+              // Shown publicly: never fall back to the e-mail address.
+              creatorName: user.display_name || 'Anonymous Community Member',
             }
           : {}),
         state: {

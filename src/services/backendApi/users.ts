@@ -79,11 +79,12 @@ export const deleteUser = async (
 
 export const acknowledgePrivacy = async (
   version: string,
+  termsVersion: string,
   keycloakToken?: string
 ) => {
   return apiRequest('/api/users/me/privacy-acknowledgement', {
     method: 'POST',
-    body: JSON.stringify({ version }),
+    body: JSON.stringify({ version, termsVersion }),
     requiresAuth: true,
     keycloakToken,
   });

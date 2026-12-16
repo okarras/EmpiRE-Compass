@@ -50,9 +50,9 @@ const PUBLIC_TASK =
 export const PROCESSING_ACTIVITIES: ProcessingActivity[] = [
   {
     id: 'server-logs',
-    title: 'Visiting the website (server log files)',
+    title: 'Collection of general data and information (log files)',
     description:
-      'EmpiRE-Compass (empire-compass.tib.eu) and its backend (empire-compass-backend.tib.eu) are hosted on behalf of the TIB by Vercel. Every time you access the website, your browser automatically transmits information that is stored in server log files.',
+      'Whenever a data subject calls the EmpiRE-Compass web pages (empire-compass.tib.eu) or its backend (empire-compass-backend.tib.eu), these pages automatically collect information in so-called server log files, which your browser automatically transmits. The website and backend are hosted on behalf of the TIB by Vercel. As a general rule, this data is not attributable to a particular person. This data will not be merged with other data sources.',
     details: [
       {
         label: 'Data',
@@ -60,12 +60,12 @@ export const PROCESSING_ACTIVITIES: ProcessingActivity[] = [
       },
       {
         label: 'Purpose',
-        text: 'Delivering the website, ensuring its stability and security, and detecting and defending against attacks.',
+        text: 'Collecting the information is a technical necessity to display the website and ensure its stability and security, including detecting and defending against attacks.',
       },
       { label: 'Legal basis', text: PUBLIC_TASK },
       {
         label: 'Recipients',
-        text: 'Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA, as hosting provider, and the TIB staff responsible for operating the service. The transfer to the USA is based on the EU-US Data Privacy Framework. The data is not merged with other data sources.',
+        text: 'Vercel Inc., 440 N Barranca Ave #4133, Covina, CA 91723, USA, as hosting provider, and the TIB staff responsible for operating the service. The transfer to the USA is based on the EU-US Data Privacy Framework.',
       },
       {
         label: 'Storage period',
@@ -79,9 +79,9 @@ export const PROCESSING_ACTIVITIES: ProcessingActivity[] = [
   },
   {
     id: 'local-storage',
-    title: 'Cookies and local storage in your browser',
+    title: 'Local storage in your browser',
     description:
-      'EmpiRE-Compass does not use tracking, web analytics or advertising cookies, and does not create user profiles. The website stores some settings in your browser’s local storage so that functions you use keep working. This data stays on your device and is not transmitted to the TIB.',
+      'EmpiRE-Compass does not use web analytics or tracking and does not create user profiles. The website stores some settings in your browser’s local storage so that functions you use keep working. This data stays on your device and is not transmitted to the TIB.',
     details: [
       {
         label: 'Data',
@@ -148,7 +148,7 @@ export const PROCESSING_ACTIVITIES: ProcessingActivity[] = [
       },
       {
         label: 'Recipients',
-        text: 'EmpiRE-Compass administrators. Approved content is published in the ORKG and on this website. Data is stored in Google Cloud Firestore (see “Hosting of application data”).',
+        text: 'EmpiRE-Compass administrators. Approved content is published in the ORKG and on this website. Shared community questions are shown publicly with your ORKG display name; your e-mail address is never shown. Data is stored in Google Cloud Firestore (see “Hosting of application data”).',
       },
       {
         label: 'Storage period',
@@ -194,6 +194,35 @@ export const PROCESSING_ACTIVITIES: ProcessingActivity[] = [
       {
         label: 'Consequences of not providing data',
         text: 'Use of the AI functions is voluntary; all other functions remain available without them.',
+      },
+    ],
+  },
+  {
+    id: 'contact',
+    title: 'Contact possibility via the web pages',
+    description:
+      'The EmpiRE-Compass web pages contain information that enables quick electronic contacting by email, also for users who are not logged in. The personal data transmitted by the data subject to the TIB via email are automatically stored internally and only for the purpose of processing or contacting the data subject.',
+    details: [
+      {
+        label: 'Data',
+        text: 'Your e-mail address, name if provided, and the content of your message.',
+      },
+      {
+        label: 'Purpose',
+        text: 'Processing your enquiry and contacting you following clarification of your concern.',
+      },
+      { label: 'Legal basis', text: PUBLIC_TASK },
+      {
+        label: 'Recipients',
+        text: 'The members of the EmpiRE-Compass team at the TIB who process your enquiry.',
+      },
+      {
+        label: 'Storage period',
+        text: 'Until your enquiry has been fully processed, unless statutory retention obligations apply.',
+      },
+      {
+        label: 'Consequences of not providing data',
+        text: 'Without your e-mail address we cannot answer your enquiry.',
       },
     ],
   },

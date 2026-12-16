@@ -21,6 +21,8 @@ const AccessibilityStatement = lazy(
   () => import('./pages/AccessibilityStatement')
 );
 const DataProtection = lazy(() => import('./pages/DataProtection'));
+const Imprint = lazy(() => import('./pages/Imprint'));
+const TermsOfUse = lazy(() => import('./pages/TermsOfUse'));
 const DataProtectionInfoSheet = lazy(
   () => import('./pages/DataProtectionInfoSheet')
 );
@@ -97,6 +99,16 @@ const Router = () => {
             <Route
               path="accessibility-statement"
               element={<AccessibilityStatement />}
+              errorElement={<ErrorFallback />}
+            />
+            <Route
+              path="imprint"
+              element={<Imprint />}
+              errorElement={<ErrorFallback />}
+            />
+            <Route
+              path="terms-of-use"
+              element={<TermsOfUse />}
               errorElement={<ErrorFallback />}
             />
             <Route
